@@ -9681,3 +9681,63 @@ main p {
     flex: 1 1 180px;
   }
 }
+
+/* ==========================================================================
+   V27: Coming Soon Mockup Stage Full-Width & Compact Mobile Card Layout
+   Fixes .cs-full-card { align-items: flex-start } shrinking .cs-mockup-stage
+   to ~110px on the left with empty space beside it.
+   ========================================================================== */
+.cs-mockup-stage {
+  width: 100%;
+  align-self: stretch;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .cs-mockup-card {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr);
+    grid-template-areas:
+      "top top"
+      "stage swatch"
+      "stage title"
+      "stage desc"
+      "stage badge";
+    gap: 8px 16px;
+    align-items: start;
+    padding: 18px;
+  }
+  .cs-mockup-card > .cs-card-top {
+    grid-area: top;
+    margin-bottom: 4px;
+  }
+  .cs-mockup-card > .cs-mockup-stage {
+    grid-area: stage;
+    height: 224px;
+    padding: 8px;
+    align-self: stretch;
+  }
+  .cs-mockup-card > .cs-mockup-stage img {
+    max-height: 208px;
+  }
+  .cs-mockup-card > .cs-swatch {
+    grid-area: swatch;
+    justify-self: start;
+  }
+  .cs-mockup-card > .cs-flavour-heading {
+    grid-area: title;
+    margin: 0;
+    font-size: 1.08rem;
+  }
+  .cs-mockup-card > p {
+    grid-area: desc;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    margin: 0;
+  }
+  .cs-mockup-card > .cs-stage {
+    grid-area: badge;
+    justify-self: start;
+    margin-top: 4px;
+  }
+}
