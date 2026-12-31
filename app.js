@@ -166,6 +166,7 @@
     mobileNav.setAttribute('aria-hidden', String(!open));
     mobileNav.inert = !open;
     mobileMenuBtn.setAttribute('aria-expanded', String(open));
+    document.body.classList.toggle('mobile-menu-open', open);
     document.body.style.overflow = open ? 'hidden' : '';
   }
   mobileMenuBtn?.addEventListener('click', () => toggleMobileMenu());

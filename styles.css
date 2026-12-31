@@ -9912,3 +9912,22 @@ main p {
     width: 100%;
   }
 }
+
+/* ==========================================================================
+   V30: Mobile Menu Open — Light Wordmark & Transparent Header
+   ========================================================================== */
+body.mobile-menu-open .site-header,
+body.mobile-menu-open .site-header.scrolled {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+body.mobile-menu-open .brand-wordmark {
+  color: var(--warm-cream);
+}
