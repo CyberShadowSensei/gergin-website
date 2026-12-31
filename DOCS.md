@@ -4,14 +4,14 @@ Quick reference for updating the GERGIN site without breaking anything.
 
 ## Current Version
 
-All 10 HTML pages load assets with `?v=24`:
+All 10 HTML pages load assets with `?v=26`:
 
 ```html
-<link rel="stylesheet" href="styles.css?v=24" />
-<script src="app.js?v=24"></script>
+<link rel="stylesheet" href="styles.css?v=26" />
+<script src="app.js?v=26"></script>
 ```
 
-Whenever you edit `styles.css` or `app.js`, bump `?v=24` → `?v=25` across all 10 `.html` files so browsers load the new copy instead of a cached one.
+Whenever you edit `styles.css` or `app.js`, bump `?v=26` → `?v=27` across all 10 `.html` files so browsers load the new copy instead of a cached one.
 
 ## Common Edits
 

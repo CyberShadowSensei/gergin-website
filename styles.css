@@ -9584,3 +9584,100 @@ main p {
     transform: none;
   }
 }
+
+/* ==========================================================================
+   V26: Mobile PDP Overflow Fix (eliminates right-edge clipping on <=1024px)
+   Root cause: min-height:360px + aspect-ratio:4/3.4 forced ~424px min-width
+   inside a `1fr` grid track (minmax(auto, 1fr)), blowing out .pdp-grid.
+   ========================================================================== */
+.pdp-grid,
+.pdp-specs-grid,
+.pdp-cross-grid,
+.pdp-pours-grid,
+.pdp-trust-grid,
+.pdp-actions,
+.pack-selector,
+.freq-toggle {
+  min-width: 0;
+}
+
+.pdp-gallery,
+.pdp-buy-col,
+.pdp-price-bar,
+.pdp-pack-wrap,
+.pdp-main-stage,
+.pdp-thumbs,
+.pincode-box {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.pack-selector {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 1024px) {
+  .pdp-grid,
+  .pdp-specs-grid,
+  .pdp-cross-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pdp-main-stage {
+    min-height: 0;
+    width: 100%;
+    padding: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .pdp-hero .container {
+    padding-inline: 16px;
+  }
+  .pdp-main-stage {
+    min-height: 0;
+    max-height: none;
+    padding: 0;
+    aspect-ratio: 4 / 3;
+    width: 100%;
+  }
+  .pdp-thumbs {
+    gap: 8px;
+  }
+  .pdp-thumbs:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pdp-pack-selector {
+    gap: 4px;
+    padding: 4px;
+  }
+  .pdp-pack-selector .pack-opt {
+    padding: 9px 6px;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+  .pdp-price-bar {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .pdp-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .freq-toggle {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pdp-trust-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pdp-pours-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pincode-form {
+    flex-wrap: wrap;
+  }
+  .pincode-form input {
+    min-width: 0;
+    flex: 1 1 180px;
+  }
+}

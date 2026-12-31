@@ -35,8 +35,8 @@ Open `http://127.0.0.1:4173/` in your browser.
 ├── refunds.html        # Refunds & cancellations
 ├── styles.css          # Shared styles
 ├── app.js              # Cart, pack-size image switching, quiz, map & forms
-├── assets/             # 25 active images used by the live site (5.18 MB)
-├── legacy-assets/      # 21 archived old images (not loaded by the site)
+├── assets/             # 25 active images used by the live site
+├── legacy-assets/      # 17 archived old images (not loaded by the site)
 └── fonts/              # Local font files
 ```
 
