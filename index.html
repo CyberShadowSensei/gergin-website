@@ -5,29 +5,87 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gergin</title>
   <meta name="description" content="Concentrated ginger, rosemary, and hill botanicals brewed in Dehradun, Uttarakhand. Pour 1:2 Crisp or 1:1 Bold. Come for the lore. Stay for refills." />
+  <link rel="canonical" href="https://shop.drinkgergin.workers.dev/" />
+  <meta property="og:url" content="https://shop.drinkgergin.workers.dev/" />
   <meta property="og:title" content="GERGIN — The Good Kind of Burn" />
   <meta property="og:description" content="Concentrated ginger, botanical extracts &amp; rosemary brewed in Dehradun, Uttarakhand. Mix 1:2 Crisp or 1:1 Bold." />
-  <meta property="og:image" content="assets/gergin-hero-duo.webp" />
+  <meta property="og:image" content="https://shop.drinkgergin.workers.dev/assets/gergin-hero-duo.webp" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="GERGIN — The Good Kind of Burn" />
-  <meta name="twitter:image" content="assets/gergin-hero-duo.webp" />
+  <meta name="twitter:description" content="Concentrated Pahadi ginger, Chakrata rosemary, and Garhwal botanicals brewed in Dehradun, Uttarakhand. Mix 1:2 Crisp or 1:1 Bold." />
+  <meta name="twitter:image" content="https://shop.drinkgergin.workers.dev/assets/gergin-hero-duo.webp" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "Organization",
     "name": "Brewed Earth",
     "alternateName": "GERGIN",
+    "url": "https://shop.drinkgergin.workers.dev/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://shop.drinkgergin.workers.dev/assets/gergin-logo-512.png",
+      "width": 512,
+      "height": 512
+    },
     "email": "gergin.beverages@gmail.com",
     "telephone": "+919412047564",
     "address": { "@type": "PostalAddress", "addressLocality": "Dehradun", "addressRegion": "Uttarakhand", "addressCountry": "IN" },
     "sameAs": ["https://instagram.com/drink.gergin"]
   }
   </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What's the difference between CRISP and BOLD?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "GERGIN Crisp is a lighter, rosemary-bright ginger concentrate mixed 1:2 (makes ~1.5 L per 500 ml), whereas GERGIN Bold delivers deeper ginger heat mixed 1:1 (makes ~1 L per 500 ml). Brewer's exact specs are 121:200 for Crisp (~1.33 L) and 429:571 for Bold (~1.17 L). Adjust freely to taste, or enjoy a small 30–45 ml neat pour."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does GERGIN contain alcohol?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No, GERGIN contains zero alcohol and is a 100% non-alcoholic ginger and botanical concentrate. Enjoy it straight with cold water, soda, or hot tea, or use it as a mixer with gin, vodka, whiskey, or dark rum for legal-drinking-age serves."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What are the exact ingredients and is it preservative-free?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "GERGIN is made with five ingredients — water, sugar, Pahadi ginger, botanical extracts, and rosemary — with zero chemical preservatives, zero fake dyes, and 100% vegetarian certification. Each 100 ml concentrate has 34.5 Kcal, sourced from Kumaon ginger, Chakrata rosemary, and Garhwal botanicals, brewed in Dehradun."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How should I store it and how long does it last?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Store GERGIN refrigerated, shake well before pouring, and consume within 2 weeks (14 days) of opening."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Where do you ship and what does shipping cost?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "GERGIN ships across India via cold-chain logistics for a flat ₹99 fee, with free shipping on orders of ₹999 or more. Delivery takes 1–6 business days depending on your city. For bulk or trade orders, write to gergin.beverages@gmail.com."
+        }
+      }
+    ]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Poppins:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,500;1,600;1,700;1,800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=33" />
+  <link rel="stylesheet" href="styles.css?v=35" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=34" />
 </head>
 <body>
@@ -104,7 +162,7 @@
       <div class="container hero-cinematic-inner">
         <div class="hero-coords">
           <span class="coord-dot" aria-hidden="true"></span>
-          <span>30.3165° N, 78.0322° E · DEHRADUN, UTTARAKHAND</span>
+          <span>DEHRADUN, UTTARAKHAND</span>
         </div>
 
         <div class="hero-centerpiece">
@@ -515,6 +573,67 @@
           </article>
         </div>
 
+        <!-- Crisp vs Bold Semantic Comparison Table (Single Source of Truth) -->
+        <div class="compare-table-wrap reveal" id="compare-variants">
+          <table class="compare-table">
+            <caption>Compare GERGIN Crisp and GERGIN Bold 500 ml Concentrates</caption>
+            <thead>
+              <tr>
+                <th scope="col">Attribute</th>
+                <th scope="col">GERGIN Crisp (500 ml)</th>
+                <th scope="col">GERGIN Bold (500 ml)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Flavour &amp; Heat Profile</th>
+                <td>Bright, crisp ginger with Chakrata rosemary lift (daytime)</td>
+                <td>Deep, fiery Pahadi ginger heat &amp; warmer spice (neat or evening)</td>
+              </tr>
+              <tr>
+                <th scope="row">Easy Mix Ratio</th>
+                <td>1 : 2 (60 ml Crisp + 120 ml cold water or soda)</td>
+                <td>1 : 1 (90 ml Bold + 90 ml cold water or soda)</td>
+              </tr>
+              <tr>
+                <th scope="row">Exact Brew Ratio</th>
+                <td>121 ml Crisp : 200 ml water (≈ 1 : 1.65)</td>
+                <td>429 ml Bold : 571 ml water (≈ 1 : 1.33)</td>
+              </tr>
+              <tr>
+                <th scope="row">Yield per 500 ml Bottle</th>
+                <td>~1.5 L (~7.5 × 200 ml glasses)</td>
+                <td>~1 L (~5 × 200 ml glasses)</td>
+              </tr>
+              <tr>
+                <th scope="row">Cost per 200 ml Glass</th>
+                <td>≈ ₹40 (easy 1:2) / ≈ ₹45 (exact)</td>
+                <td>≈ ₹60 (easy 1:1) / ≈ ₹51 (exact)</td>
+              </tr>
+              <tr>
+                <th scope="row">Ingredients</th>
+                <td>Water, Sugar, Ginger, Botanical Extracts, Rosemary</td>
+                <td>Water, Sugar, Ginger, Botanical Extracts, Rosemary</td>
+              </tr>
+              <tr>
+                <th scope="row">Nutrition (per 100 ml)</th>
+                <td>34.5 Kcal · 8.5 g sugar · 0 g fat (&lt;0.1 g) · 0% alcohol</td>
+                <td>34.5 Kcal · 8.5 g sugar · 0 g fat (&lt;0.1 g) · 0% alcohol</td>
+              </tr>
+              <tr>
+                <th scope="row">Pricing (Incl. Taxes)</th>
+                <td>1 Bottle ₹300 · 4-Pack ₹1,056 (-12%) · Case 12 ₹2,880 (-20%)</td>
+                <td>1 Bottle ₹300 · 4-Pack ₹1,056 (-12%) · Case 12 ₹2,880 (-20%)</td>
+              </tr>
+              <tr>
+                <th scope="row">Best Pairings</th>
+                <td>Cold water, soda, iced tea, tonic, London Dry gin</td>
+                <td>30–45 ml neat shot + nimbu, soda, vodka, whiskey, dark rum</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
         <!-- Calm Starter Duo Banner -->
         <article class="starter-banner clean-starter reveal">
           <div class="starter-copy">
@@ -665,17 +784,27 @@
                   <span class="acc-icon" aria-hidden="true"></span>
                 </button>
                 <div class="acc-panel">
-                  <p>Both are concentrated ginger &amp; botanical drinks brewed in Dehradun. <strong>CRISP</strong> is lighter and bright (easy <strong>1:2</strong> makes ~1.5 L; brewer's 121:200 mix makes ~1.33 L per 500 ml). <strong>BOLD</strong> brings deeper ginger heat (easy <strong>1:1</strong> makes ~1 L; brewer's 429:571 mix makes ~1.17 L per 500 ml). Adjust freely to taste, or enjoy a small 30–45 ml neat pour.</p>
+                  <p>GERGIN Crisp is a lighter, rosemary-bright ginger concentrate mixed 1:2 (makes ~1.5 L per 500 ml), whereas GERGIN Bold delivers deeper ginger heat mixed 1:1 (makes ~1 L per 500 ml). Brewer's exact specs are 121:200 for Crisp (~1.33 L) and 429:571 for Bold (~1.17 L). Adjust freely to taste, or enjoy a small 30–45 ml neat pour.</p>
                 </div>
               </div>
 
               <div class="acc-item">
                 <button class="acc-trigger" aria-expanded="false">
-                  <span>What are the exact ingredients?</span>
+                  <span>Does GERGIN contain alcohol?</span>
                   <span class="acc-icon" aria-hidden="true"></span>
                 </button>
                 <div class="acc-panel">
-                  <p>Water, Sugar, Ginger, Botanical Extracts, and Rosemary. Zero synthetic preservatives, zero fake dyes, 100% vegetarian.</p>
+                  <p>No, GERGIN contains zero alcohol and is a 100% non-alcoholic ginger and botanical concentrate. Enjoy it straight with cold water, soda, or hot tea, or use it as a mixer with gin, vodka, whiskey, or dark rum for legal-drinking-age serves.</p>
+                </div>
+              </div>
+
+              <div class="acc-item">
+                <button class="acc-trigger" aria-expanded="false">
+                  <span>What are the exact ingredients and is it preservative-free?</span>
+                  <span class="acc-icon" aria-hidden="true"></span>
+                </button>
+                <div class="acc-panel">
+                  <p>GERGIN is made with five ingredients — water, sugar, Pahadi ginger, botanical extracts, and rosemary — with zero chemical preservatives, zero fake dyes, and 100% vegetarian certification. Each 100 ml concentrate has 34.5 Kcal, sourced from Kumaon ginger, Chakrata rosemary, and Garhwal botanicals, brewed in Dehradun.</p>
                 </div>
               </div>
 
@@ -685,17 +814,17 @@
                   <span class="acc-icon" aria-hidden="true"></span>
                 </button>
                 <div class="acc-panel">
-                  <p>Shake well before use and serve chilled. Store refrigerated and consume within <strong>2 weeks of opening</strong>.</p>
+                  <p>Store GERGIN refrigerated, shake well before pouring, and consume within 2 weeks (14 days) of opening.</p>
                 </div>
               </div>
 
               <div class="acc-item">
                 <button class="acc-trigger" aria-expanded="false">
-                  <span>Where do you ship?</span>
+                  <span>Where do you ship and what does shipping cost?</span>
                   <span class="acc-icon" aria-hidden="true"></span>
                 </button>
                 <div class="acc-panel">
-                  <p>Across India via cold-chain logistics. Free shipping over ₹999. For bulk or trade orders, write to <a href="mailto:gergin.beverages@gmail.com">gergin.beverages@gmail.com</a>.</p>
+                  <p>GERGIN ships across India via cold-chain logistics for a flat ₹99 fee, with free shipping on orders of ₹999 or more. Delivery takes 1–6 business days depending on your city. For bulk or trade orders, write to <a href="mailto:gergin.beverages@gmail.com">gergin.beverages@gmail.com</a>.</p>
                 </div>
               </div>
             </div>
