@@ -9,16 +9,16 @@
   const STORAGE_KEY = 'gergin_bag_v1';
 
   const PRODUCT_META = {
-    crisp: { name: 'GERGIN Crisp', thumb: 'assets/gergin-crisp-solo.jpg', isBold: false },
-    bold: { name: 'GERGIN Bold', thumb: 'assets/gergin-bold-solo.jpg', isBold: true },
-    duo: { name: 'Mixed 4-Pack (2 Crisp + 2 Bold)', thumb: 'assets/gergin-starter-4pack.jpg', isBold: false },
+    crisp: { name: 'GERGIN Crisp', thumb: 'assets/gergin-crisp-solo.webp', isBold: false },
+    bold: { name: 'GERGIN Bold', thumb: 'assets/gergin-bold-solo.webp', isBold: true },
+    duo: { name: 'Mixed 4-Pack (2 Crisp + 2 Bold)', thumb: 'assets/gergin-starter-4pack.webp', isBold: false },
   };
 
   const PRODUCT_PACK_MEDIA = {
     crisp: {
       single: {
-        src: 'assets/gergin-crisp-solo.jpg',
-        thumb: 'assets/gergin-crisp-solo.jpg',
+        src: 'assets/gergin-crisp-solo.webp',
+        thumb: 'assets/gergin-crisp-solo.webp',
         alt: 'GERGIN Crisp 500 ml gold-cap bottle beside chilled lemon ginger glass and rosemary',
         stageBadge: '500 ML · IN STOCK',
         cardTag: '500 ML · DAYTIME',
@@ -52,8 +52,8 @@
     },
     bold: {
       single: {
-        src: 'assets/gergin-bold-solo.jpg',
-        thumb: 'assets/gergin-bold-solo.jpg',
+        src: 'assets/gergin-bold-solo.webp',
+        thumb: 'assets/gergin-bold-solo.webp',
         alt: 'GERGIN Bold 500 ml gold-cap bottle beside crystal ice, orange peel, ginger and rosemary',
         stageBadge: '500 ML · IN STOCK',
         cardTag: '500 ML · EVENING',
@@ -87,8 +87,8 @@
     },
     duo: {
       starter: {
-        src: 'assets/gergin-starter-4pack.jpg',
-        thumb: 'assets/gergin-starter-4pack.jpg',
+        src: 'assets/gergin-starter-4pack.webp',
+        thumb: 'assets/gergin-starter-4pack.webp',
         alt: 'Mixed 4-Pack: two Crisp and two Bold 500 ml gold-cap bottles beside a kraft carrier',
         stageBadge: 'MIXED 4-PACK · 15% OFF',
         cardTag: 'MIXED 4-PACK · 15% OFF',
@@ -188,6 +188,49 @@
     });
   }
 
+  function initImageSkeletons() {
+    const frames = document.querySelectorAll([
+      '.hero-media',
+      '.product-stage',
+      '.pdp-main-stage',
+      '.pdp-thumb',
+      '.rp-hero-photo',
+      '.rp-vis-card',
+      '.film-frame',
+      '.cs-hero-lineup',
+      '.cs-home-lineup',
+      '.future-teaser-media',
+      '.cs-spotlight-stage',
+      '.cs-mockup-stage',
+      '.journey-photo',
+      '.about-hero-photo',
+      '.map-visual-wrap',
+      '.recipe-hero-media',
+      '.cross-bottle-media',
+    ].join(', '));
+
+    frames.forEach((frame) => {
+      const img = frame.querySelector('.swap-base, #pdpMainImg, img');
+      if (!img) return;
+      frame.classList.add('img-skeleton');
+      if (img.complete && img.naturalWidth > 0) return;
+
+      frame.classList.add('is-loading', 'animate-pulse');
+      const done = () => {
+        frame.classList.remove('is-loading', 'animate-pulse');
+      };
+      if (typeof img.decode === 'function') {
+        img.decode().then(done).catch(() => {
+          if (img.complete) done();
+        });
+      }
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+      setTimeout(done, 5000);
+    });
+  }
+  initImageSkeletons();
+
   function swapStageImage(container, media, opts = {}) {
     if (!container || !media?.src) return;
     const baseImg =
@@ -237,6 +280,7 @@
 
     const failFallback = () => {
       if (container.__swapToken !== token) return;
+      container.classList.remove('is-loading', 'animate-pulse');
       incoming.remove();
       if (opts.fallback && opts.fallback.src && opts.fallback.src !== media.src) {
         baseImg.style.objectPosition = opts.fallback.pos || 'center 22%';
@@ -246,8 +290,12 @@
     };
 
     incoming.addEventListener('error', failFallback, { once: true });
+    if (!incoming.complete || incoming.naturalWidth === 0) {
+      container.classList.add('img-skeleton', 'is-loading', 'animate-pulse');
+    }
     const startReveal = () => {
       if (container.__swapToken !== token) return;
+      container.classList.remove('is-loading', 'animate-pulse');
       container.appendChild(incoming);
       requestAnimationFrame(() => {
         if (container.__swapToken !== token) return;
@@ -724,7 +772,7 @@
       },
       shot: {
         best: 'BEST WITH: BOLD (NEAT POUR)',
-        img: 'assets/gergin-bold-shot.jpg',
+        img: 'assets/gergin-bold-shot.webp',
         alt: 'GERGIN Bold 500 ml gold-cap bottle beside a neat 30 to 45 ml ginger concentrate pour, nimbu wedge and flaky sea salt',
         href: 'bold.html',
         time: '⏱ 5 SECONDS',
@@ -977,10 +1025,10 @@
       quizAnswers.forEach((a) => { counts[a] = (counts[a] || 0) + 1; });
       const pick =
         counts.duo >= 2 || counts.crisp === counts.bold
-          ? { id: 'duo', title: 'Mixed 4-Pack', sub: '2× Crisp + 2× Bold · Best of both bottles', price: 1020, img: 'assets/gergin-starter-4pack.jpg', href: 'index.html#drinks', label: '2 Crisp + 2 Bold (500 ml)' }
+          ? { id: 'duo', title: 'Mixed 4-Pack', sub: '2× Crisp + 2× Bold · Best of both bottles', price: 1020, img: 'assets/gergin-starter-4pack.webp', href: 'index.html#drinks', label: '2 Crisp + 2 Bold (500 ml)' }
           : counts.bold > counts.crisp
-          ? { id: 'bold', title: 'GERGIN Bold', sub: 'Bolder ginger heat for big ice and late evenings.', price: 300, img: 'assets/gergin-bold-solo.jpg', href: 'bold.html', label: 'Single (500 ml)' }
-          : { id: 'crisp', title: 'GERGIN Crisp', sub: 'Lighter ginger with Chakrata rosemary for daytime pours.', price: 300, img: 'assets/gergin-crisp-solo.jpg', href: 'crisp.html', label: 'Single (500 ml)' };
+          ? { id: 'bold', title: 'GERGIN Bold', sub: 'Bolder ginger heat for big ice and late evenings.', price: 300, img: 'assets/gergin-bold-solo.webp', href: 'bold.html', label: 'Single (500 ml)' }
+          : { id: 'crisp', title: 'GERGIN Crisp', sub: 'Lighter ginger with Chakrata rosemary for daytime pours.', price: 300, img: 'assets/gergin-crisp-solo.webp', href: 'crisp.html', label: 'Single (500 ml)' };
 
       quizBody.innerHTML = `
         <span class="quiz-step-label">Your Match</span>
@@ -1153,26 +1201,24 @@
       heroCin.classList.remove('hero-intro-armed');
     };
 
-    if (isFirstVisit || isNavigating || (shouldPlayHeroIntro && isReload)) {
-      setCurtainTheme(isNavigating ? arrivalTheme : 'dark');
+    if (isFirstVisit) sessionStorage.setItem('gergin_entered', '1');
+
+    if (isNavigating) {
+      setCurtainTheme(arrivalTheme);
       curtain.classList.add('is-instant', 'is-visible');
       void curtain.offsetWidth; // flush layout
       curtain.classList.remove('is-instant');
       sessionStorage.removeItem('gergin_navigating');
       sessionStorage.removeItem('gergin_curtain_theme');
-      const holdMs = isNavigating ? 120 : 480;
-      if (isFirstVisit) sessionStorage.setItem('gergin_entered', '1');
+      const holdMs = 50;
       setTimeout(() => {
         curtain.classList.remove('is-visible');
         curtain.classList.add('is-leaving');
-        // Start hero text fade-in smoothly right as the curtain lifts!
-        setTimeout(triggerHeroIntro, 240);
+        triggerHeroIntro();
       }, holdMs);
       setTimeout(() => {
         curtain.classList.add('is-done');
-        // Safety guarantee: ensure hero text is visible even on slow/background tabs
-        triggerHeroIntro();
-      }, holdMs + 740);
+      }, holdMs + 360);
     } else {
       curtain.classList.add('is-done');
       triggerHeroIntro();
@@ -1213,7 +1259,7 @@
       curtain.classList.add('is-entering');
       setTimeout(() => {
         window.location.href = targetUrl.href;
-      }, 420);
+      }, 220);
     });
 
     // Clear stuck curtain if restored via browser back/forward cache

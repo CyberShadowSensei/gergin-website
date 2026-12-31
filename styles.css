@@ -6855,7 +6855,7 @@ footer {
   transform: translate3d(0, -102%, 0);
   pointer-events: none;
   will-change: transform;
-  transition: transform 0.68s cubic-bezier(0.76, 0, 0.24, 1);
+  transition: transform 0.32s cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 .page-curtain.theme-dark {
@@ -9930,4 +9930,73 @@ body.mobile-menu-open .site-header.scrolled {
 
 body.mobile-menu-open .brand-wordmark {
   color: var(--warm-cream);
+}
+
+/* ==========================================================================
+   V31: Skeleton Loading Placeholders (Left-to-Right Shimmer + animate-pulse)
+   ========================================================================== */
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes animate-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.62; }
+}
+
+.animate-pulse {
+  animation: animate-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.skeleton-block {
+  background: linear-gradient(90deg, #E2E0DA 25%, #EFECE6 50%, #E2E0DA 75%);
+  background-size: 200% 100%;
+  animation:
+    skeleton-shimmer 1.5s infinite linear,
+    animate-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  border-radius: inherit;
+}
+
+.img-skeleton {
+  position: relative;
+}
+
+.hero-media.img-skeleton {
+  position: absolute;
+}
+
+.img-skeleton img {
+  transition: opacity 0.26s ease;
+}
+
+.img-skeleton.is-loading img:not(.swap-incoming) {
+  opacity: 0;
+}
+
+.img-skeleton.is-loading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #E2E0DA 20%, #F1EFE9 50%, #E2E0DA 80%);
+  background-size: 200% 100%;
+  animation:
+    skeleton-shimmer 1.45s infinite linear,
+    animate-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.pdp-bold .img-skeleton.is-loading::before {
+  background: linear-gradient(90deg, #3D120E 20%, #571D17 50%, #3D120E 80%);
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  .skeleton-block,
+  .img-skeleton.is-loading::before {
+    animation: none;
+  }
 }
