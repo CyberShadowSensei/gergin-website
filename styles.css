@@ -9741,3 +9741,174 @@ main p {
     margin-top: 4px;
   }
 }
+
+/* ==========================================================================
+   V28: Full-Site Mobile Viewport Polish (Coming Soon, Forms, Film Frame)
+   Fixes:
+   - .cs-hero-lineup img height="900" attribute overriding aspect-ratio:16/9
+   - .suggest-form inputs bursting out of .suggest-card on mobile
+   - .film-frame 4/5 portrait crop on 16:9 hero duo photo
+   - Single-column grids missing minmax(0, 1fr) + iOS 16px input sizing
+   ========================================================================== */
+.cs-hero-lineup img,
+.cs-home-lineup img,
+.future-teaser-media img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center;
+}
+
+.suggest-card {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  overflow: hidden;
+}
+
+.suggest-copy,
+.suggest-form,
+.refill-form,
+.about-contact-card,
+.about-contact-links,
+.modal-form {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.suggest-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.suggest-form input,
+.refill-form input,
+.pincode-form input,
+.modal-form input,
+.modal-form textarea,
+.modal-form select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+
+.suggest-form .pill-btn {
+  width: 100%;
+  min-width: 0;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1024px) {
+  .suggest-card,
+  .about-hero-grid,
+  .future-teaser-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cs-full-grid,
+  .journey-grid,
+  .manifesto-pillars,
+  .vote-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .cs-spotlight-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .cs-hero-lineup img.parallax-media {
+    transform: none;
+  }
+  .cs-lineup-caption {
+    padding: 14px 16px;
+    font-size: 0.84rem;
+  }
+  .suggest-card,
+  .about-contact-card {
+    padding: 24px 18px;
+  }
+  .suggest-card {
+    gap: 20px;
+  }
+  .film-frame {
+    aspect-ratio: 16 / 10;
+    min-height: 0;
+    max-height: none;
+  }
+  .film-overlay-copy {
+    padding: 14px 16px;
+    gap: 6px;
+  }
+  .film-overlay-copy h2 {
+    font-size: clamp(1.25rem, 5vw, 1.55rem);
+    line-height: 1.08;
+    margin: 0;
+  }
+  .film-overlay-copy p {
+    font-size: 0.78rem;
+    line-height: 1.35;
+    margin: 0;
+  }
+  .film-meta-strip {
+    display: none;
+  }
+  .kicker {
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+  }
+  .duo-grid,
+  .cs-full-grid,
+  .journey-grid,
+  .manifesto-pillars,
+  .journey-strip,
+  .vote-grid,
+  .clean-journey-grid,
+  .journey-strip-clean,
+  .clean-reviews-grid,
+  .transparency-grid,
+  .cs-live-grid,
+  .rp-rules-grid,
+  .rp-cards-3,
+  .rp-cards-2,
+  .rp-chapter-visuals,
+  .about-uk-strip,
+  .recipe-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rp-rule-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .rp-rule-stats strong {
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+  .rp-rule-stats span {
+    font-size: 0.68rem;
+  }
+  .rp-segmented {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    border-radius: 18px;
+    padding: 6px;
+  }
+  .rp-seg-btn {
+    flex: 1 1 auto;
+    font-size: 0.78rem;
+    padding: 9px 12px;
+  }
+  .about-contact-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .about-contact-links {
+    width: 100%;
+  }
+}
