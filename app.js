@@ -136,6 +136,69 @@
     }
   }
 
+  /* ---------- API & WhatsApp Helpers ---------- */
+  async function postApi(url, payload, timeoutMs = 2500) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller ? controller.signal : undefined,
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function getApi(url, timeoutMs = 2500) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: controller ? controller.signal : undefined,
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  function openWhatsAppUrl(waUrl) {
+    const win = window.open(waUrl, '_blank', 'noopener');
+    if (!win) window.location.href = waUrl;
+  }
+
+  function extractMapsOrIgFromVenue(venue) {
+    if (!venue) return '';
+    const urlMatch = venue.match(/https?:\/\/\S+|(?:maps\.app\.goo\.gl|goo\.gl\/maps|instagram\.com)\/\S+/i);
+    if (urlMatch) return urlMatch[0].slice(0, 300);
+    const handleMatch = venue.match(/(?:^|\s)(@[a-zA-Z0-9._]{2,60})/);
+    if (handleMatch) return handleMatch[1].slice(0, 300);
+    return '';
+  }
+
+  function saveLocalEntry(storageKey, entry, maxItems = 25) {
+    try {
+      const prev = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      const list = Array.isArray(prev) ? prev : [];
+      list.unshift({ ...entry, savedAt: new Date().toISOString() });
+      localStorage.setItem(storageKey, JSON.stringify(list.slice(0, maxItems)));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   /* ---------- Toast ---------- */
   const toastEl = document.getElementById('toast');
   let toastTimer = null;
@@ -579,22 +642,47 @@
   });
 
   const pdpWaBtn = document.getElementById('pdpWaBtn');
-  pdpWaBtn?.addEventListener('click', () => {
-    const proxy = pdpWaBtn.closest('.product-card-proxy');
-    const activePack = proxy?.querySelector('.pack-opt.active');
-    const name = pdpWaBtn.dataset.name || 'GERGIN';
-    const isMonthly = currentFreq === 'monthly';
-    const label = isMonthly
-      ? `${activePack?.dataset.label || 'Single (500 ml)'} · Monthly Repeat (-15%)`
-      : activePack?.dataset.label || 'Single (500 ml)';
-    const base = Number(activePack?.dataset.price || 300);
-    const unitPrice = isMonthly ? Math.round(base * 0.85) : base;
-    const subtotal = unitPrice * pdpQty;
-    const shipping = subtotal >= FREE_SHIP_THRESHOLD ? 0 : SHIPPING_FEE;
-    const shipText = shipping === 0 ? 'FREE shipping' : `₹${shipping} shipping`;
-    const text = `Hi GERGIN! I'd like to order ${pdpQty}× ${name} (${label}) — ₹${subtotal.toLocaleString('en-IN')} + ${shipText} = ₹${(subtotal + shipping).toLocaleString('en-IN')}.`;
-    window.open(`https://wa.me/919412047564?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-    showToast('Opening WhatsApp quick order...');
+  pdpWaBtn?.addEventListener('click', async () => {
+    if (pdpWaBtn.dataset.submitting === '1') return;
+    pdpWaBtn.dataset.submitting = '1';
+    pdpWaBtn.disabled = true;
+    try {
+      const proxy = pdpWaBtn.closest('.product-card-proxy');
+      const activePack = proxy?.querySelector('.pack-opt.active');
+      const name = pdpWaBtn.dataset.name || 'GERGIN';
+      const productId = proxy?.dataset.product || (name.toLowerCase().includes('bold') ? 'bold' : 'crisp');
+      const pack = activePack?.dataset.pack || 'single';
+      const isMonthly = currentFreq === 'monthly';
+      const label = isMonthly
+        ? `${activePack?.dataset.label || 'Single (500 ml)'} · Monthly Repeat (-15%)`
+        : activePack?.dataset.label || 'Single (500 ml)';
+      const base = Number(activePack?.dataset.price || 300);
+      const unitPrice = isMonthly ? Math.round(base * 0.85) : base;
+      const subtotal = unitPrice * pdpQty;
+      const shipping = subtotal >= FREE_SHIP_THRESHOLD ? 0 : SHIPPING_FEE;
+      const total = subtotal + shipping;
+      const shipText = shipping === 0 ? 'FREE shipping' : `₹${shipping} shipping`;
+
+      const res = await postApi(
+        '/api/order',
+        {
+          items: [{ id: productId, pack, name, label, price: unitPrice, qty: pdpQty }],
+          subtotal,
+          shipping,
+          total,
+          website: '',
+        },
+        1500
+      );
+
+      const refLine = res?.ok && res?.ref_code ? `\nRef: ${res.ref_code}` : '';
+      const text = `Hi GERGIN! I'd like to order ${pdpQty}× ${name} (${label}) — ₹${subtotal.toLocaleString('en-IN')} + ${shipText} = ₹${total.toLocaleString('en-IN')}.${refLine}`;
+      openWhatsAppUrl(`https://wa.me/919412047564?text=${encodeURIComponent(text)}`);
+      showToast('Opening WhatsApp quick order...');
+    } finally {
+      delete pdpWaBtn.dataset.submitting;
+      pdpWaBtn.disabled = false;
+    }
   });
 
   /* ---------- Bag Drawer UI ---------- */
@@ -722,14 +810,34 @@
   }
   renderBag();
 
-  document.getElementById('whatsappCheckoutBtn')?.addEventListener('click', () => {
-    if (!bag.length) return;
-    const lines = bag.map((x) => `• ${x.qty}× ${x.name} (${x.label}) — ₹${x.price * x.qty}`);
-    const subtotal = bag.reduce((s, x) => s + x.price * x.qty, 0);
-    const shipping = subtotal >= FREE_SHIP_THRESHOLD ? 0 : SHIPPING_FEE;
-    const text = `Hi GERGIN! I'd like to order:\n${lines.join('\n')}\nTotal: ₹${subtotal + shipping} (incl. ${shipping === 0 ? 'free shipping' : `₹${shipping} shipping`}).`;
-    window.open(`https://wa.me/919412047564?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-    showToast('Opening WhatsApp order summary...');
+  const waCheckoutBtn = document.getElementById('whatsappCheckoutBtn');
+  waCheckoutBtn?.addEventListener('click', async () => {
+    if (!bag.length || waCheckoutBtn.dataset.submitting === '1') return;
+    waCheckoutBtn.dataset.submitting = '1';
+    waCheckoutBtn.disabled = true;
+    try {
+      const lines = bag.map((x) => `• ${x.qty}× ${x.name} (${x.label}) — ₹${x.price * x.qty}`);
+      const items = bag.map((x) => ({
+        id: x.id || 'crisp',
+        pack: x.pack || 'single',
+        name: x.name,
+        label: x.label || '',
+        price: Number(x.price),
+        qty: Number(x.qty),
+      }));
+      const subtotal = bag.reduce((s, x) => s + x.price * x.qty, 0);
+      const shipping = subtotal >= FREE_SHIP_THRESHOLD ? 0 : SHIPPING_FEE;
+      const total = subtotal + shipping;
+
+      const res = await postApi('/api/order', { items, subtotal, shipping, total, website: '' }, 1500);
+      const refLine = res?.ok && res?.ref_code ? `\nRef: ${res.ref_code}` : '';
+      const text = `Hi GERGIN! I'd like to order:\n${lines.join('\n')}\nTotal: ₹${total} (incl. ${shipping === 0 ? 'free shipping' : `₹${shipping} shipping`}).${refLine}`;
+      openWhatsAppUrl(`https://wa.me/919412047564?text=${encodeURIComponent(text)}`);
+      showToast('Opening WhatsApp order summary...');
+    } finally {
+      delete waCheckoutBtn.dataset.submitting;
+      waCheckoutBtn.disabled = false;
+    }
   });
 
   /* ---------- Nutrition Facts Serving Toggle (All Pages) ---------- */
@@ -930,49 +1038,109 @@
   });
 
   document.querySelectorAll('.ws-qual-form').forEach((form) => {
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const intent = (form.querySelector('[data-ws-field="intent"]')?.value || '').trim();
-      const name = (form.querySelector('[data-ws-field="name"]')?.value || '').trim();
-      const venue = (form.querySelector('[data-ws-field="venue"]')?.value || '').trim();
-      const venueType = (form.querySelector('[data-ws-field="venueType"]')?.value || '').trim();
-      const city = (form.querySelector('[data-ws-field="city"]')?.value || '').trim();
-      const volume = (form.querySelector('[data-ws-field="volume"]')?.value || '').trim();
-      const menuKit = Boolean(form.querySelector('[data-ws-field="menuKit"]')?.checked);
-      const msg = [
-        'Hi GERGIN Trade Team!',
-        `Request: ${intent || 'HORECA Trade Inquiry'}`,
-        `Name & Role: ${name}`,
-        `Venue & Link: ${venue}`,
-        `Venue Type: ${venueType}`,
-        `City: ${city}`,
-        `Est. Monthly Volume: ${volume}`,
-        `Menu Placement Kit: ${menuKit ? 'Yes' : 'No'}`,
-      ].join('\n');
-      window.open(`https://wa.me/919412047564?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-      if (form.closest('#wholesaleModal')) closeWS();
-      form.reset();
-      showToast('Opening WhatsApp to send your trade request...');
+      if (form.dataset.submitting === '1') return;
+      const submitBtn = form.querySelector('button[type="submit"]');
+      form.dataset.submitting = '1';
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const intent = (form.querySelector('[data-ws-field="intent"]')?.value || '').trim();
+        const name = (form.querySelector('[data-ws-field="name"]')?.value || '').trim();
+        const venue = (form.querySelector('[data-ws-field="venue"]')?.value || '').trim();
+        const venueType = (form.querySelector('[data-ws-field="venueType"]')?.value || '').trim();
+        const city = (form.querySelector('[data-ws-field="city"]')?.value || '').trim();
+        const volume = (form.querySelector('[data-ws-field="volume"]')?.value || '').trim();
+        const menuKit = Boolean(form.querySelector('[data-ws-field="menuKit"]')?.checked);
+        const website = (form.querySelector('input[name="website"]')?.value || '').trim();
+        const maps_ig = extractMapsOrIgFromVenue(venue);
+        const action = menuKit
+          ? `${intent || 'HORECA Trade Inquiry'} + Menu Placement Kit`
+          : intent || 'HORECA Trade Inquiry';
+
+        await postApi(
+          '/api/horeca',
+          {
+            name_role: name,
+            venue,
+            maps_ig,
+            venue_type: venueType,
+            city,
+            volume,
+            action,
+            website,
+          },
+          1500
+        );
+
+        const msg = [
+          'Hi GERGIN Trade Team!',
+          `Request: ${intent || 'HORECA Trade Inquiry'}`,
+          `Name & Role: ${name}`,
+          `Venue & Link: ${venue}`,
+          `Venue Type: ${venueType}`,
+          `City: ${city}`,
+          `Est. Monthly Volume: ${volume}`,
+          `Menu Placement Kit: ${menuKit ? 'Yes' : 'No'}`,
+        ].join('\n');
+        openWhatsAppUrl(`https://wa.me/919412047564?text=${encodeURIComponent(msg)}`);
+        if (form.closest('#wholesaleModal')) closeWS();
+        form.reset();
+        showToast('Opening WhatsApp to send your trade request...');
+      } finally {
+        delete form.dataset.submitting;
+        if (submitBtn) submitBtn.disabled = false;
+      }
     });
   });
 
-  /* ---------- Newsletter & Flavour Suggestion Forms (WhatsApp Handoff) ---------- */
-  document.getElementById('refillForm')?.addEventListener('submit', (e) => {
+  /* ---------- Newsletter & Flavour Suggestion Forms (D1 API + Offline Fallback) ---------- */
+  const refillForm = document.getElementById('refillForm');
+  refillForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const email = (document.getElementById('refillEmail')?.value || '').trim();
-    const msg = `Hi GERGIN! Please add me to batch & new-flavour updates: ${email}`;
-    window.open(`https://wa.me/919412047564?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-    e.target.reset();
-    showToast('Opening WhatsApp so we actually receive your signup...');
+    if (refillForm.dataset.submitting === '1') return;
+    const submitBtn = refillForm.querySelector('button[type="submit"]');
+    refillForm.dataset.submitting = '1';
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const email = (document.getElementById('refillEmail')?.value || '').trim();
+      const website = (refillForm.querySelector('input[name="website"]')?.value || '').trim();
+      await postApi('/api/waitlist', { email, source: 'refill_club', website });
+      if (!website && email) {
+        saveLocalEntry('gergin_waitlist_v1', { email, source: 'refill_club' });
+      }
+      refillForm.reset();
+      showToast('Saved ✓');
+    } finally {
+      delete refillForm.dataset.submitting;
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 
-  document.getElementById('suggestFlavourForm')?.addEventListener('submit', (e) => {
+  const suggestForm = document.getElementById('suggestFlavourForm');
+  suggestForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const idea = document.getElementById('flavourIdea').value.trim();
-    const msg = `Hi GERGIN! Flavour suggestion for the open slot: ${idea}`;
-    window.open(`https://wa.me/919412047564?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-    e.target.reset();
-    showToast(`Opening WhatsApp to send "${idea}"...`);
+    if (suggestForm.dataset.submitting === '1') return;
+    const submitBtn = suggestForm.querySelector('button[type="submit"]');
+    suggestForm.dataset.submitting = '1';
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const idea = (document.getElementById('flavourIdea')?.value || '').trim();
+      const email = (document.getElementById('flavourEmail')?.value || '').trim();
+      const website = (suggestForm.querySelector('input[name="website"]')?.value || '').trim();
+      const res = await postApi('/api/suggest', { idea, email, website });
+      if (res?.ok && !res.ignored && email) {
+        postApi('/api/waitlist', { email, source: 'drop09_pitch', website });
+      }
+      if (!website && idea && email) {
+        saveLocalEntry('gergin_suggestions_v1', { idea, email });
+      }
+      suggestForm.reset();
+      showToast('Saved ✓');
+    } finally {
+      delete suggestForm.dataset.submitting;
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 
   /* ---------- Escape key ---------- */
@@ -1157,24 +1325,104 @@
   const VOTE_KEY = 'gergin_votes_v1';
   const voteButtons = document.querySelectorAll('.vote-btn');
   if (voteButtons.length) {
-    let votes = {};
-    try { votes = JSON.parse(localStorage.getItem(VOTE_KEY) || '{}'); } catch { votes = {}; }
+    let localVotes = {};
+    try {
+      const parsed = JSON.parse(localStorage.getItem(VOTE_KEY) || '{}');
+      localVotes = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      localVotes = {};
+    }
+
+    let onlineVotesHydrated = false;
+    let serverCounts = {};
+    let serverVoted = new Set();
+
+    const saveLocalVotes = () => {
+      try {
+        localStorage.setItem(VOTE_KEY, JSON.stringify(localVotes));
+      } catch {
+        // ignore
+      }
+    };
+
+    const paintAllVotes = () => {
+      voteButtons.forEach((btn) => {
+        const id = btn.dataset.vote;
+        const baseCount = Number(btn.dataset.base || 0);
+        const countEl = btn.querySelector('[data-count]');
+        const labelEl = btn.querySelector('[data-label]');
+        const isVoted = onlineVotesHydrated ? serverVoted.has(id) : Boolean(localVotes[id]);
+        const count = onlineVotesHydrated
+          ? baseCount + Number(serverCounts[id] ?? 0)
+          : baseCount + (isVoted ? 1 : 0);
+        btn.classList.toggle('voted', isVoted);
+        if (countEl) countEl.textContent = String(count);
+        if (labelEl) labelEl.textContent = isVoted ? 'Voted ✓' : 'Upvote';
+      });
+    };
+
+    paintAllVotes();
+
+    getApi('/api/votes', 2500).then((data) => {
+      if (data?.ok && data.counts && typeof data.counts === 'object') {
+        onlineVotesHydrated = true;
+        serverCounts = { ...data.counts };
+        serverVoted = new Set(Array.isArray(data.voted) ? data.voted : []);
+        paintAllVotes();
+      }
+    });
+
     voteButtons.forEach((btn) => {
       const id = btn.dataset.vote;
-      const baseCount = Number(btn.dataset.base || 0);
-      const countEl = btn.querySelector('[data-count]');
-      const paint = () => {
-        const isVoted = Boolean(votes[id]);
-        btn.classList.toggle('voted', isVoted);
-        if (countEl) countEl.textContent = String(baseCount + (isVoted ? 1 : 0));
-        btn.querySelector('[data-label]').textContent = isVoted ? 'Voted ✓' : 'Upvote';
-      };
-      paint();
-      btn.addEventListener('click', () => {
-        votes[id] = !votes[id];
-        try { localStorage.setItem(VOTE_KEY, JSON.stringify(votes)); } catch { /* ignore */ }
-        paint();
-        if (votes[id]) showToast('Vote saved! Thanks for steering Drop 09.');
+      btn.addEventListener('click', async () => {
+        if (!id) return;
+
+        if (onlineVotesHydrated) {
+          if (serverVoted.has(id) || btn.classList.contains('voted')) {
+            showToast('Already voted ✓');
+            return;
+          }
+          if (btn.dataset.voting === '1') return;
+
+          btn.dataset.voting = '1';
+          btn.disabled = true;
+
+          // Optimistic UI update while awaiting server response
+          serverVoted.add(id);
+          serverCounts[id] = Number(serverCounts[id] ?? 0) + 1;
+          paintAllVotes();
+
+          try {
+            const res = await postApi('/api/votes', { flavour_id: id, website: '' }, 2500);
+            if (res?.ok) {
+              if (!res.ignored && res.counts && typeof res.counts === 'object') {
+                serverCounts = { ...res.counts };
+                serverVoted = new Set(Array.isArray(res.voted) ? res.voted : []);
+                localVotes[id] = true;
+                saveLocalVotes();
+                paintAllVotes();
+              }
+              showToast(res.alreadyVoted ? 'Already voted ✓' : 'Vote saved! Thanks for steering Drop 09.');
+            } else {
+              // Network or server error during click: fall back to offline localStorage mode
+              onlineVotesHydrated = false;
+              localVotes[id] = true;
+              saveLocalVotes();
+              paintAllVotes();
+              showToast('Vote saved! Thanks for steering Drop 09.');
+            }
+          } finally {
+            delete btn.dataset.voting;
+            btn.disabled = false;
+          }
+          return;
+        }
+
+        // Offline / static local preview toggle fallback
+        localVotes[id] = !localVotes[id];
+        saveLocalVotes();
+        paintAllVotes();
+        if (localVotes[id]) showToast('Vote saved! Thanks for steering Drop 09.');
       });
     });
   }

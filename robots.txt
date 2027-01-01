@@ -2,6 +2,8 @@
 User-agent: *
 Allow: /
 Disallow: /legacy-assets/
+Disallow: /admin
+Disallow: /api/
 
 # AI Search & Citation Crawlers (AEO Visibility)
 User-agent: OAI-SearchBot

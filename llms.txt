@@ -45,9 +45,12 @@
 ## HORECA & Trade Wholesale
 - **Trade Page:** https://shop.drinkgergin.workers.dev/wholesale
 - **Downloadable Sell Sheet (PDF):** https://shop.drinkgergin.workers.dev/assets/gergin-horeca-sell-sheet.pdf
-- **MOQ & Pricing:** 35 bottles per box (₹7,000 MOQ) at ₹200/bottle (HORECA) vs ₹300 MRP (33.3% margin). 17.5 L base pours 175–350 drinks.
-- **Per-200 ml Glass Cost (with Kinley club soda ₹20 / 750 ml):** 50 ml Pour + soda = ₹24 (40% cheaper vs Schweppes MRP, 61–68% vs Gunsberg MRP) | Crisp 1:2 + soda = ₹30 | Bold 1:1 + soda = ₹43.
-- **Storage Savings (vs 300 ml cans eq.):** Bold 1:1 saves 50% (35.0 L/box, 117 cans eq.) | Crisp 1:2 saves 67% (52.5 L/box, 175 cans eq.) | 50 ml Pour saves 75% (70.0 L/box, 233 cans eq.).
+- **MOQ & Yield:** 35 bottles per box (1 box MOQ, 17.5 L base) yielding 175–350 drinks (up to 4× the drinks, up to 75% less storage space). **Trade pricing & volume slabs on request.**
+- **Variant Specs (per 500 ml bottle / per 35-bottle box):**
+  - GERGIN Crisp (1:2 mix): 1.50 L · 7.5 gls per bottle | 52.5 L (262 gls) per box (67% less space, replaces 105 × 500 ml RTD bottles, 175 cans eq.).
+  - GERGIN Bold (1:1 mix): 1.00 L · 5.0 gls per bottle | 35.0 L (175 gls) per box (50% less space, replaces 70 × 500 ml RTD bottles, 117 cans eq.).
+  - 50 ml Pour (+ 150 ml soda): 10 serves per bottle | 70.0 L (350 gls) per box (75% less space, replaces 140 × 500 ml RTD bottles, 233 cans eq.).
+- **Public RTD Benchmarks (Indian Retail MRPs):** Schweppes Ginger Ale (300 ml can) ₹40 / 200 ml (₹60 MRP / can) | Gunsberg Ginger Ale / Beer (325 ml btl) ₹61 to ₹74 / 200 ml (₹99 to ₹120 / btl).
 - **Trial & Starter Kits:** Tasting Kit (1 Crisp + 1 Bold, 500 ml each) and Starter Kit (Available on request).
 - **Trade Contact:** Shriyukt | +91 94120 47564 | gergin.beverages@gmail.com
 
@@ -63,7 +66,7 @@
 - [Recipes & Ratios](https://shop.drinkgergin.workers.dev/recipes)
 - [About Us & Story](https://shop.drinkgergin.workers.dev/about)
 - [Coming Soon (200 ml Syrup Concepts)](https://shop.drinkgergin.workers.dev/coming-soon)
-- [Trade / Bulk (HORECA Wholesale)](https://shop.drinkgergin.workers.dev/wholesale)
+- [Wholesale & Bulk Supply](https://shop.drinkgergin.workers.dev/wholesale)
 - [Shipping Policy](https://shop.drinkgergin.workers.dev/shipping)
 - [Refunds & Cancellations](https://shop.drinkgergin.workers.dev/refunds)
 - [Privacy Policy](https://shop.drinkgergin.workers.dev/privacy)

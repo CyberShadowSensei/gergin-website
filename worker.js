@@ -1,0 +1,1132 @@
+const MAX_BODY_BYTES = 32768; // 32 KB
+const ALLOWED_FLAVOURS = ['nimbu', 'turmeric', 'kokum', 'hibiscus', 'kairi'];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const SOURCE_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+const REF_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 unambiguous chars
+const SHEETS_TIMEOUT_MS = 5000;
+
+const ADMIN_TABLES = {
+  votes: {
+    label: 'Votes',
+    columns: ['id', 'flavour_id', 'ip_hash', 'created_at'],
+    sql: 'SELECT id, flavour_id, ip_hash, created_at FROM votes ORDER BY id DESC',
+  },
+  waitlist: {
+    label: 'Waitlist',
+    columns: ['id', 'email', 'source', 'created_at'],
+    sql: 'SELECT id, email, source, created_at FROM waitlist ORDER BY id DESC',
+  },
+  suggestions: {
+    label: 'Suggestions',
+    columns: ['id', 'idea', 'email', 'created_at'],
+    sql: 'SELECT id, idea, email, created_at FROM suggestions ORDER BY id DESC',
+  },
+  horeca_leads: {
+    label: 'HORECA Leads',
+    columns: ['id', 'name_role', 'venue', 'maps_ig', 'venue_type', 'city', 'volume', 'action', 'created_at'],
+    sql: 'SELECT id, name_role, venue, maps_ig, venue_type, city, volume, action, created_at FROM horeca_leads ORDER BY id DESC',
+  },
+  orders: {
+    label: 'Orders',
+    columns: ['id', 'ref_code', 'items_json', 'subtotal', 'shipping', 'total', 'created_at'],
+    sql: 'SELECT id, ref_code, items_json, subtotal, shipping, total, created_at FROM orders ORDER BY id DESC',
+  },
+};
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const pathname = url.pathname;
+
+    if (pathname.startsWith('/api/')) {
+      return handleApi(request, url, env, ctx);
+    }
+
+    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+      return handleAdmin(request, url, env);
+    }
+
+    if (env.ASSETS) {
+      return env.ASSETS.fetch(request);
+    }
+
+    return new Response('Not found', { status: 404 });
+  },
+};
+
+/* ---------- Response Helpers ---------- */
+
+function jsonResponse(payload, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      ...extraHeaders,
+    },
+  });
+}
+
+function htmlResponse(html, status = 200, extraHeaders = {}) {
+  return new Response(html, {
+    status,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Robots-Tag': 'noindex, nofollow',
+      ...extraHeaders,
+    },
+  });
+}
+
+function redirectResponse(location, status = 303, extraHeaders = {}) {
+  return new Response(null, {
+    status,
+    headers: {
+      Location: location,
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow',
+      ...extraHeaders,
+    },
+  });
+}
+
+/* ---------- Request Body & Validation Helpers ---------- */
+
+class PayloadTooLargeError extends Error {}
+
+async function readBoundedText(request, maxBytes = MAX_BODY_BYTES) {
+  const contentLength = request.headers.get('Content-Length');
+  if (contentLength !== null) {
+    const parsedLen = Number(contentLength);
+    if (Number.isFinite(parsedLen) && parsedLen > maxBytes) {
+      throw new PayloadTooLargeError('Payload exceeds 32 KB limit');
+    }
+  }
+
+  if (!request.body) {
+    return '';
+  }
+
+  const reader = request.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        try {
+          await reader.cancel();
+        } catch {
+          // Ignore stream cancellation error
+        }
+        throw new PayloadTooLargeError('Payload exceeds 32 KB limit');
+      }
+      chunks.push(value);
+    }
+  }
+
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
+}
+
+async function readJsonBody(request) {
+  let raw;
+  try {
+    raw = await readBoundedText(request, MAX_BODY_BYTES);
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return { errorResponse: jsonResponse({ ok: false, error: 'Payload too large' }, 413) };
+    }
+    return { errorResponse: jsonResponse({ ok: false, error: 'Invalid request body' }, 400) };
+  }
+
+  if (raw.length > MAX_BODY_BYTES) {
+    return { errorResponse: jsonResponse({ ok: false, error: 'Payload too large' }, 413) };
+  }
+
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return { errorResponse: jsonResponse({ ok: false, error: 'Invalid JSON body' }, 400) };
+  }
+
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return { errorResponse: jsonResponse({ ok: false, error: 'Invalid JSON body' }, 400) };
+  }
+
+  return { data };
+}
+
+function isHoneypotTriggered(body) {
+  return typeof body.website === 'string' && body.website.trim().length > 0;
+}
+
+function cleanString(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function isValidLength(str, min, max) {
+  return typeof str === 'string' && str.length >= min && str.length <= max;
+}
+
+function validateEmail(value) {
+  const email = cleanString(value).toLowerCase();
+  if (!isValidLength(email, 5, 254) || !EMAIL_RE.test(email)) {
+    return null;
+  }
+  return email;
+}
+
+function extractMapsOrIgFromVenue(venue) {
+  if (!venue) return '';
+  const urlMatch = venue.match(/https?:\/\/\S+|(?:maps\.app\.goo\.gl|goo\.gl\/maps|instagram\.com)\/\S+/i);
+  if (urlMatch) {
+    return urlMatch[0].slice(0, 300);
+  }
+  const handleMatch = venue.match(/(?:^|\s)(@[a-zA-Z0-9._]{2,60})/);
+  if (handleMatch) {
+    return handleMatch[1].slice(0, 300);
+  }
+  return '';
+}
+
+/* ---------- Crypto & Webhook Helpers ---------- */
+
+async function hashClientIp(request, env) {
+  const rawIp =
+    request.headers.get('CF-Connecting-IP') ||
+    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
+    '127.0.0.1';
+  const salt = env.IP_HASH_SALT || env.ADMIN_TOKEN || 'gergin-local-salt';
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(`${salt}:${rawIp}`)
+  );
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function generateOrderRefCode() {
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  let suffix = '';
+  for (let i = 0; i < bytes.length; i++) {
+    suffix += REF_ALPHABET[bytes[i] & 31];
+  }
+  return `GRG-${suffix}`;
+}
+
+async function timingSafeTokenEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length === 0 || b.length === 0) {
+    return false;
+  }
+  const enc = new TextEncoder();
+  const [ha, hb] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ]);
+  return crypto.subtle.timingSafeEqual(new Uint8Array(ha), new Uint8Array(hb));
+}
+
+async function forwardToSheets(webhookUrl, type, data) {
+  if (!webhookUrl || typeof webhookUrl !== 'string') return;
+  try {
+    const payload = {
+      type,
+      timestamp: new Date().toISOString(),
+      data,
+    };
+    const res = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(SHEETS_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      console.warn(JSON.stringify({ event: 'sheets_webhook_non_ok', type, status: res.status }));
+    }
+  } catch (err) {
+    console.warn(JSON.stringify({ event: 'sheets_webhook_error', type, message: String(err?.message || err) }));
+  }
+}
+
+/* ---------- API Router & Handlers ---------- */
+
+async function handleApi(request, url, env, ctx) {
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
+
+  if (path === '/api/votes') {
+    if (method === 'GET') return handleGetVotes(request, env);
+    if (method === 'POST') return handlePostVotes(request, env, ctx);
+    return jsonResponse({ ok: false, error: 'Method not allowed' }, 405, { Allow: 'GET, POST' });
+  }
+
+  if (path === '/api/waitlist') {
+    if (method === 'POST') return handlePostWaitlist(request, env, ctx);
+    return jsonResponse({ ok: false, error: 'Method not allowed' }, 405, { Allow: 'POST' });
+  }
+
+  if (path === '/api/suggest') {
+    if (method === 'POST') return handlePostSuggest(request, env, ctx);
+    return jsonResponse({ ok: false, error: 'Method not allowed' }, 405, { Allow: 'POST' });
+  }
+
+  if (path === '/api/horeca') {
+    if (method === 'POST') return handlePostHoreca(request, env, ctx);
+    return jsonResponse({ ok: false, error: 'Method not allowed' }, 405, { Allow: 'POST' });
+  }
+
+  if (path === '/api/order') {
+    if (method === 'POST') return handlePostOrder(request, env, ctx);
+    return jsonResponse({ ok: false, error: 'Method not allowed' }, 405, { Allow: 'POST' });
+  }
+
+  return jsonResponse({ ok: false, error: 'Not found' }, 404);
+}
+
+async function fetchVoteSnapshot(db, ipHash) {
+  const counts = { nimbu: 0, turmeric: 0, kokum: 0, hibiscus: 0, kairi: 0 };
+  const [countsResult, votedResult] = await Promise.all([
+    db.prepare('SELECT flavour_id, COUNT(*) AS cnt FROM votes GROUP BY flavour_id').all(),
+    db.prepare('SELECT flavour_id FROM votes WHERE ip_hash = ?').bind(ipHash).all(),
+  ]);
+
+  for (const row of countsResult.results || []) {
+    if (Object.prototype.hasOwnProperty.call(counts, row.flavour_id)) {
+      counts[row.flavour_id] = Number(row.cnt) || 0;
+    }
+  }
+
+  const voted = [];
+  for (const row of votedResult.results || []) {
+    if (ALLOWED_FLAVOURS.includes(row.flavour_id)) {
+      voted.push(row.flavour_id);
+    }
+  }
+
+  return { counts, voted };
+}
+
+async function handleGetVotes(request, env) {
+  if (!env.DB) {
+    return jsonResponse({ ok: false, error: 'Database binding unavailable' }, 503);
+  }
+  const ipHash = await hashClientIp(request, env);
+  const { counts, voted } = await fetchVoteSnapshot(env.DB, ipHash);
+  return jsonResponse({ ok: true, counts, voted }, 200);
+}
+
+async function handlePostVotes(request, env, ctx) {
+  const parsed = await readJsonBody(request);
+  if (parsed.errorResponse) return parsed.errorResponse;
+  const body = parsed.data;
+
+  if (isHoneypotTriggered(body)) {
+    return jsonResponse({ ok: true, ignored: true }, 200);
+  }
+
+  const flavourId = cleanString(body.flavour_id);
+  if (!ALLOWED_FLAVOURS.includes(flavourId)) {
+    return jsonResponse({ ok: false, error: 'Invalid flavour_id' }, 400);
+  }
+
+  if (!env.DB) {
+    return jsonResponse({ ok: false, error: 'Database binding unavailable' }, 503);
+  }
+
+  const ipHash = await hashClientIp(request, env);
+  const insertRes = await env.DB
+    .prepare('INSERT OR IGNORE INTO votes (flavour_id, ip_hash) VALUES (?, ?)')
+    .bind(flavourId, ipHash)
+    .run();
+
+  const inserted = (insertRes?.meta?.changes || 0) > 0;
+  if (inserted && env.SHEETS_WEBHOOK_URL) {
+    ctx.waitUntil(
+      forwardToSheets(env.SHEETS_WEBHOOK_URL, 'vote', {
+        flavour_id: flavourId,
+        ip_hash_prefix: ipHash.slice(0, 12),
+      })
+    );
+  }
+
+  const { counts, voted } = await fetchVoteSnapshot(env.DB, ipHash);
+  return jsonResponse(
+    {
+      ok: true,
+      flavour_id: flavourId,
+      alreadyVoted: !inserted,
+      counts,
+      voted,
+    },
+    200
+  );
+}
+
+async function handlePostWaitlist(request, env, ctx) {
+  const parsed = await readJsonBody(request);
+  if (parsed.errorResponse) return parsed.errorResponse;
+  const body = parsed.data;
+
+  if (isHoneypotTriggered(body)) {
+    return jsonResponse({ ok: true, ignored: true }, 200);
+  }
+
+  const email = validateEmail(body.email);
+  if (!email) {
+    return jsonResponse({ ok: false, error: 'Valid email is required' }, 400);
+  }
+
+  const rawSource = body.source === undefined || body.source === null ? 'refill_club' : cleanString(body.source);
+  const source = rawSource === '' ? 'refill_club' : rawSource;
+  if (!SOURCE_RE.test(source)) {
+    return jsonResponse({ ok: false, error: 'Invalid source' }, 400);
+  }
+
+  if (!env.DB) {
+    return jsonResponse({ ok: false, error: 'Database binding unavailable' }, 503);
+  }
+
+  const insertRes = await env.DB
+    .prepare('INSERT INTO waitlist (email, source) VALUES (?, ?)')
+    .bind(email, source)
+    .run();
+
+  const id = insertRes?.meta?.last_row_id ?? null;
+  const createdAt = new Date().toISOString();
+
+  if (env.SHEETS_WEBHOOK_URL) {
+    ctx.waitUntil(
+      forwardToSheets(env.SHEETS_WEBHOOK_URL, 'waitlist', {
+        id,
+        email,
+        source,
+        created_at: createdAt,
+      })
+    );
+  }
+
+  return jsonResponse({ ok: true, id }, 201);
+}
+
+async function handlePostSuggest(request, env, ctx) {
+  const parsed = await readJsonBody(request);
+  if (parsed.errorResponse) return parsed.errorResponse;
+  const body = parsed.data;
+
+  if (isHoneypotTriggered(body)) {
+    return jsonResponse({ ok: true, ignored: true }, 200);
+  }
+
+  const idea = cleanString(body.idea);
+  if (!isValidLength(idea, 2, 500)) {
+    return jsonResponse({ ok: false, error: 'idea must be between 2 and 500 characters' }, 400);
+  }
+
+  const email = validateEmail(body.email);
+  if (!email) {
+    return jsonResponse({ ok: false, error: 'Valid email is required' }, 400);
+  }
+
+  if (!env.DB) {
+    return jsonResponse({ ok: false, error: 'Database binding unavailable' }, 503);
+  }
+
+  const insertRes = await env.DB
+    .prepare('INSERT INTO suggestions (idea, email) VALUES (?, ?)')
+    .bind(idea, email)
+    .run();
+
+  const id = insertRes?.meta?.last_row_id ?? null;
+  const createdAt = new Date().toISOString();
+
+  if (env.SHEETS_WEBHOOK_URL) {
+    ctx.waitUntil(
+      forwardToSheets(env.SHEETS_WEBHOOK_URL, 'suggestion', {
+        id,
+        idea,
+        email,
+        created_at: createdAt,
+      })
+    );
+  }
+
+  return jsonResponse({ ok: true, id }, 201);
+}
+
+async function handlePostHoreca(request, env, ctx) {
+  const parsed = await readJsonBody(request);
+  if (parsed.errorResponse) return parsed.errorResponse;
+  const body = parsed.data;
+
+  if (isHoneypotTriggered(body)) {
+    return jsonResponse({ ok: true, ignored: true }, 200);
+  }
+
+  const nameRole = cleanString(body.name_role !== undefined ? body.name_role : body.name);
+  const venue = cleanString(body.venue);
+  const venueType = cleanString(body.venue_type !== undefined ? body.venue_type : body.venueType);
+  const city = cleanString(body.city);
+  const volume = cleanString(body.volume);
+  const action = cleanString(body.action);
+
+  let mapsIg = cleanString(body.maps_ig);
+  if (!mapsIg) {
+    mapsIg = extractMapsOrIgFromVenue(venue);
+  }
+
+  if (!isValidLength(nameRole, 2, 160)) {
+    return jsonResponse({ ok: false, error: 'name_role is required' }, 400);
+  }
+  if (!isValidLength(venue, 2, 300)) {
+    return jsonResponse({ ok: false, error: 'venue is required' }, 400);
+  }
+  if (!isValidLength(mapsIg, 0, 300)) {
+    return jsonResponse({ ok: false, error: 'maps_ig exceeds 300 characters' }, 400);
+  }
+  if (!isValidLength(venueType, 2, 100)) {
+    return jsonResponse({ ok: false, error: 'venue_type is required' }, 400);
+  }
+  if (!isValidLength(city, 2, 100)) {
+    return jsonResponse({ ok: false, error: 'city is required' }, 400);
+  }
+  if (!isValidLength(volume, 2, 120)) {
+    return jsonResponse({ ok: false, error: 'volume is required' }, 400);
+  }
+  if (!isValidLength(action, 2, 160)) {
+    return jsonResponse({ ok: false, error: 'action is required' }, 400);
+  }
+
+  if (!env.DB) {
+    return jsonResponse({ ok: false, error: 'Database binding unavailable' }, 503);
+  }
+
+  const insertRes = await env.DB
+    .prepare(
+      'INSERT INTO horeca_leads (name_role, venue, maps_ig, venue_type, city, volume, action) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    )
+    .bind(nameRole, venue, mapsIg, venueType, city, volume, action)
+    .run();
+
+  const id = insertRes?.meta?.last_row_id ?? null;
+  const createdAt = new Date().toISOString();
+
+  if (env.SHEETS_WEBHOOK_URL) {
+    ctx.waitUntil(
+      forwardToSheets(env.SHEETS_WEBHOOK_URL, 'horeca_lead', {
+        id,
+        name_role: nameRole,
+        venue,
+        maps_ig: mapsIg,
+        venue_type: venueType,
+        city,
+        volume,
+        action,
+        created_at: createdAt,
+      })
+    );
+  }
+
+  return jsonResponse({ ok: true, id }, 201);
+}
+
+async function handlePostOrder(request, env, ctx) {
+  const parsed = await readJsonBody(request);
+  if (parsed.errorResponse) return parsed.errorResponse;
+  const body = parsed.data;
+
+  if (isHoneypotTriggered(body)) {
+    return jsonResponse({ ok: true, ignored: true }, 200);
+  }
+
+  if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 50) {
+    return jsonResponse({ ok: false, error: 'items must contain between 1 and 50 entries' }, 400);
+  }
+
+  const normalizedItems = [];
+  for (const rawItem of body.items) {
+    if (!rawItem || typeof rawItem !== 'object' || Array.isArray(rawItem)) {
+      return jsonResponse({ ok: false, error: 'Invalid order item' }, 400);
+    }
+    const id = cleanString(rawItem.id);
+    const name = cleanString(rawItem.name);
+    const qty = rawItem.qty;
+    const price = rawItem.price;
+
+    if (!isValidLength(id, 1, 40) || !isValidLength(name, 1, 120)) {
+      return jsonResponse({ ok: false, error: 'Each item requires id and name' }, 400);
+    }
+    if (!Number.isInteger(qty) || qty < 1 || qty > 100) {
+      return jsonResponse({ ok: false, error: 'Item qty must be an integer between 1 and 100' }, 400);
+    }
+    if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || price > 500000) {
+      return jsonResponse({ ok: false, error: 'Item price must be a positive number' }, 400);
+    }
+
+    const entry = {
+      id,
+      name,
+      qty,
+      price: Math.round(price),
+    };
+    const pack = cleanString(rawItem.pack);
+    const label = cleanString(rawItem.label);
+    if (pack && pack.length <= 40) entry.pack = pack;
+    if (label && label.length <= 60) entry.label = label;
+    normalizedItems.push(entry);
+  }
+
+  const subtotal = normalizedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const shipping = subtotal >= 999 ? 0 : 99;
+  const total = subtotal + shipping;
+  const itemsJson = JSON.stringify(normalizedItems);
+
+  if (!env.DB) {
+    return jsonResponse({ ok: false, error: 'Database binding unavailable' }, 503);
+  }
+
+  let refCode = '';
+  let insertedId = null;
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const candidate = generateOrderRefCode();
+    try {
+      const insertRes = await env.DB
+        .prepare('INSERT INTO orders (ref_code, items_json, subtotal, shipping, total) VALUES (?, ?, ?, ?, ?)')
+        .bind(candidate, itemsJson, subtotal, shipping, total)
+        .run();
+      refCode = candidate;
+      insertedId = insertRes?.meta?.last_row_id ?? null;
+      break;
+    } catch (err) {
+      const msg = String(err?.message || err);
+      if (msg.includes('UNIQUE') && attempt < 4) {
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  if (!refCode) {
+    return jsonResponse({ ok: false, error: 'Could not allocate order reference code' }, 500);
+  }
+
+  const createdAt = new Date().toISOString();
+  if (env.SHEETS_WEBHOOK_URL) {
+    ctx.waitUntil(
+      forwardToSheets(env.SHEETS_WEBHOOK_URL, 'order', {
+        id: insertedId,
+        ref_code: refCode,
+        items: normalizedItems,
+        subtotal,
+        shipping,
+        total,
+        created_at: createdAt,
+      })
+    );
+  }
+
+  return jsonResponse(
+    {
+      ok: true,
+      id: insertedId,
+      ref_code: refCode,
+      subtotal,
+      shipping,
+      total,
+    },
+    201
+  );
+}
+
+/* ---------- Admin Auth, Dashboard & CSV Export ---------- */
+
+function parseCookies(cookieHeader) {
+  const cookies = {};
+  if (!cookieHeader) return cookies;
+  const parts = cookieHeader.split(';');
+  for (const part of parts) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx === -1) continue;
+    const key = part.slice(0, eqIdx).trim();
+    const val = part.slice(eqIdx + 1).trim();
+    if (!key) continue;
+    try {
+      cookies[key] = decodeURIComponent(val);
+    } catch {
+      cookies[key] = val;
+    }
+  }
+  return cookies;
+}
+
+function extractAdminToken(request) {
+  const auth = request.headers.get('Authorization') || '';
+  if (/^Bearer\s+/i.test(auth)) {
+    return auth.replace(/^Bearer\s+/i, '').trim();
+  }
+  const headerToken = request.headers.get('X-Admin-Token');
+  if (headerToken) {
+    return headerToken.trim();
+  }
+  const cookies = parseCookies(request.headers.get('Cookie'));
+  return cookies.gergin_admin || '';
+}
+
+async function isAdminAuthorized(request, env) {
+  const provided = extractAdminToken(request);
+  return timingSafeTokenEqual(provided, env.ADMIN_TOKEN || '');
+}
+
+function buildAdminCookie(token, requestUrl, maxAgeSeconds) {
+  const isHttps = new URL(requestUrl).protocol === 'https:';
+  const parts = [
+    `gergin_admin=${encodeURIComponent(token)}`,
+    'HttpOnly',
+    'SameSite=Strict',
+    'Path=/admin',
+    `Max-Age=${maxAgeSeconds}`,
+  ];
+  if (isHttps) {
+    parts.push('Secure');
+  }
+  return parts.join('; ');
+}
+
+async function handleAdmin(request, url, env) {
+  if (!env.ADMIN_TOKEN) {
+    return htmlResponse(
+      renderAdminStatusPage('Admin Unavailable', 'ADMIN_TOKEN secret is not configured for this environment.'),
+      503
+    );
+  }
+
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
+
+  if (path === '/admin' || path === '/admin/') {
+    if (method !== 'GET') {
+      return htmlResponse(renderAdminStatusPage('Method Not Allowed', 'Use GET for /admin.'), 405, {
+        Allow: 'GET',
+      });
+    }
+    const authed = await isAdminAuthorized(request, env);
+    if (!authed) {
+      return htmlResponse(renderLoginPage(''), 401);
+    }
+    if (!env.DB) {
+      return htmlResponse(renderAdminStatusPage('Database Unavailable', 'D1 database binding DB is unavailable.'), 503);
+    }
+    return renderAdminDashboard(env.DB, url);
+  }
+
+  if (path === '/admin/login') {
+    if (method === 'GET') {
+      return redirectResponse('/admin', 303);
+    }
+    if (method === 'POST') {
+      return handleAdminLogin(request, env);
+    }
+    return htmlResponse(renderAdminStatusPage('Method Not Allowed', 'Use POST for /admin/login.'), 405, {
+      Allow: 'GET, POST',
+    });
+  }
+
+  if (path === '/admin/logout') {
+    if (method === 'POST') {
+      return redirectResponse('/admin', 303, {
+        'Set-Cookie': buildAdminCookie('', request.url, 0),
+      });
+    }
+    return htmlResponse(renderAdminStatusPage('Method Not Allowed', 'Use POST for /admin/logout.'), 405, {
+      Allow: 'POST',
+    });
+  }
+
+  if (path === '/admin/export') {
+    if (method !== 'GET') {
+      return jsonResponse({ ok: false, error: 'Method not allowed' }, 405, {
+        Allow: 'GET',
+        'X-Robots-Tag': 'noindex, nofollow',
+      });
+    }
+    const authed = await isAdminAuthorized(request, env);
+    if (!authed) {
+      return jsonResponse({ ok: false, error: 'Unauthorized' }, 401, {
+        'X-Robots-Tag': 'noindex, nofollow',
+      });
+    }
+    return handleAdminExport(url, env);
+  }
+
+  return htmlResponse(renderAdminStatusPage('Not Found', 'Admin route not found.'), 404);
+}
+
+async function handleAdminLogin(request, env) {
+  const contentType = (request.headers.get('Content-Type') || '').toLowerCase();
+  const wantsJson =
+    contentType.includes('application/json') ||
+    (request.headers.get('Accept') || '').toLowerCase().includes('application/json');
+
+  let rawBody;
+  try {
+    rawBody = await readBoundedText(request, MAX_BODY_BYTES);
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return wantsJson
+        ? jsonResponse({ ok: false, error: 'Payload too large' }, 413, { 'X-Robots-Tag': 'noindex, nofollow' })
+        : htmlResponse(renderLoginPage('Request too large.'), 413);
+    }
+    return wantsJson
+      ? jsonResponse({ ok: false, error: 'Invalid request' }, 400, { 'X-Robots-Tag': 'noindex, nofollow' })
+      : htmlResponse(renderLoginPage('Invalid login request.'), 400);
+  }
+
+  let pin = '';
+  if (contentType.includes('application/json')) {
+    try {
+      const obj = JSON.parse(rawBody);
+      pin = obj && typeof obj === 'object' && !Array.isArray(obj) ? cleanString(obj.pin) : '';
+    } catch {
+      return jsonResponse({ ok: false, error: 'Invalid JSON body' }, 400, { 'X-Robots-Tag': 'noindex, nofollow' });
+    }
+  } else {
+    const params = new URLSearchParams(rawBody);
+    pin = cleanString(params.get('pin'));
+  }
+
+  const valid = await timingSafeTokenEqual(pin, env.ADMIN_TOKEN);
+  if (!valid) {
+    if (wantsJson) {
+      return jsonResponse({ ok: false, error: 'Invalid PIN' }, 401, { 'X-Robots-Tag': 'noindex, nofollow' });
+    }
+    return htmlResponse(renderLoginPage('Invalid PIN. Please try again.'), 401);
+  }
+
+  const cookie = buildAdminCookie(env.ADMIN_TOKEN, request.url, 86400);
+  if (wantsJson) {
+    return jsonResponse({ ok: true }, 200, {
+      'Set-Cookie': cookie,
+      'X-Robots-Tag': 'noindex, nofollow',
+    });
+  }
+  return redirectResponse('/admin', 303, { 'Set-Cookie': cookie });
+}
+
+/* ---------- CSV Export (UTF-8 BOM + RFC 4180 + Formula Escaping) ---------- */
+
+function escapeCsvCell(value) {
+  if (value === null || value === undefined) {
+    return '';
+  }
+  let str = String(value);
+  // Prevent CSV/Excel formula injection (allow pure negative numbers like -42 or -3.5)
+  if (/^[=+@\t\r]/.test(str) || (str.startsWith('-') && !/^-\d+(?:\.\d+)?$/.test(str))) {
+    str = `'${str}`;
+  }
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function buildCsvBytes(columns, rows) {
+  const lines = [columns.map(escapeCsvCell).join(',')];
+  for (const row of rows) {
+    lines.push(columns.map((col) => escapeCsvCell(row[col])).join(','));
+  }
+  const csvText = `\uFEFF${lines.join('\r\n')}\r\n`;
+  return new TextEncoder().encode(csvText);
+}
+
+async function handleAdminExport(url, env) {
+  const tableKey = cleanString(url.searchParams.get('table'));
+  const tableMeta = Object.prototype.hasOwnProperty.call(ADMIN_TABLES, tableKey)
+    ? ADMIN_TABLES[tableKey]
+    : null;
+
+  if (!tableMeta) {
+    return jsonResponse({ ok: false, error: 'Invalid table' }, 400, {
+      'X-Robots-Tag': 'noindex, nofollow',
+    });
+  }
+
+  if (!env.DB) {
+    return jsonResponse({ ok: false, error: 'Database binding unavailable' }, 503, {
+      'X-Robots-Tag': 'noindex, nofollow',
+    });
+  }
+
+  const queryRes = await env.DB.prepare(tableMeta.sql).all();
+  const rows = queryRes.results || [];
+  const bytes = buildCsvBytes(tableMeta.columns, rows);
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const filename = `gergin-${tableKey}-${dateStamp}.csv`;
+
+  return new Response(bytes, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Robots-Tag': 'noindex, nofollow',
+    },
+  });
+}
+
+/* ---------- Admin HTML Rendering ---------- */
+
+function escapeHtml(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderAdminStatusPage(title, message) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>${escapeHtml(title)} — GERGIN Admin</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #F8F2E7; color: #1D1815; display: grid; place-items: center; min-height: 100vh; padding: 20px; }
+    .card { max-width: 440px; width: 100%; background: #FFFDF8; border: 1px solid rgba(77,7,0,0.16); border-radius: 14px; padding: 28px; box-shadow: 0 10px 30px rgba(29,24,21,0.08); }
+    h1 { margin: 0 0 10px; font-size: 1.25rem; color: #4D0700; }
+    p { margin: 0; line-height: 1.5; color: #4A4039; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>${escapeHtml(title)}</h1>
+    <p>${escapeHtml(message)}</p>
+  </main>
+</body>
+</html>`;
+}
+
+function renderLoginPage(errorMessage) {
+  const errHtml = errorMessage
+    ? `<p class="err" role="alert">${escapeHtml(errorMessage)}</p>`
+    : '';
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin Login — GERGIN</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #F8F2E7; color: #1D1815; display: grid; place-items: center; min-height: 100vh; padding: 20px; }
+    .card { max-width: 380px; width: 100%; background: #FFFDF8; border: 1px solid rgba(77,7,0,0.18); border-radius: 16px; padding: 28px; box-shadow: 0 14px 36px rgba(29,24,21,0.08); }
+    .kicker { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: #5C6B4C; font-weight: 700; margin: 0 0 8px; }
+    h1 { margin: 0 0 6px; font-size: 1.4rem; color: #4D0700; }
+    .sub { margin: 0 0 18px; font-size: 0.9rem; color: #5A5048; line-height: 1.45; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 6px; color: #360500; }
+    input[type="password"] { width: 100%; padding: 11px 13px; border: 1px solid rgba(77,7,0,0.25); border-radius: 10px; font-size: 1rem; background: #fff; color: #1D1815; margin-bottom: 14px; }
+    input[type="password"]:focus { outline: 2px solid #5C6B4C; border-color: #5C6B4C; }
+    button { width: 100%; padding: 11px 16px; border: 0; border-radius: 999px; background: #4D0700; color: #F8F2E7; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+    button:hover { background: #360500; }
+    .err { margin: 0 0 14px; padding: 9px 12px; border-radius: 8px; background: rgba(176, 25, 25, 0.1); color: #8A1111; font-size: 0.86rem; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <p class="kicker">GERGIN · D1 Console</p>
+    <h1>Admin Sign In</h1>
+    <p class="sub">Enter your admin PIN to view submissions and download UTF-8 CSV exports.</p>
+    ${errHtml}
+    <form method="POST" action="/admin/login">
+      <label for="pin">Admin PIN</label>
+      <input id="pin" type="password" name="pin" required autofocus autocomplete="current-password" placeholder="Enter PIN">
+      <button type="submit">Unlock Admin</button>
+    </form>
+  </main>
+</body>
+</html>`;
+}
+
+async function renderAdminDashboard(db, url) {
+  const tableKeys = Object.keys(ADMIN_TABLES);
+  const requestedTab = cleanString(url.searchParams.get('tab'));
+  const activeTab = tableKeys.includes(requestedTab) ? requestedTab : 'votes';
+
+  const [voteSummaryRes, ...tableResults] = await Promise.all([
+    db.prepare('SELECT flavour_id, COUNT(*) AS cnt FROM votes GROUP BY flavour_id ORDER BY cnt DESC').all(),
+    ...tableKeys.map((key) => db.prepare(ADMIN_TABLES[key].sql).all()),
+  ]);
+
+  const dataByTable = {};
+  tableKeys.forEach((key, idx) => {
+    dataByTable[key] = tableResults[idx].results || [];
+  });
+
+  const voteCounts = { nimbu: 0, turmeric: 0, kokum: 0, hibiscus: 0, kairi: 0 };
+  for (const row of voteSummaryRes.results || []) {
+    if (Object.prototype.hasOwnProperty.call(voteCounts, row.flavour_id)) {
+      voteCounts[row.flavour_id] = Number(row.cnt) || 0;
+    }
+  }
+
+  const tabsHtml = tableKeys
+    .map((key) => {
+      const meta = ADMIN_TABLES[key];
+      const count = dataByTable[key].length;
+      const isActive = key === activeTab;
+      return `<button type="button" class="tab-btn${isActive ? ' active' : ''}" data-tab="${escapeHtml(key)}" role="tab" aria-selected="${isActive ? 'true' : 'false'}">${escapeHtml(meta.label)} <span class="badge">${count}</span></button>`;
+    })
+    .join('');
+
+  const voteSummaryHtml = `<div class="summary-strip" aria-label="Drop 09 Vote Totals">
+    ${ALLOWED_FLAVOURS.map(
+      (flav) => `<div class="summary-pill"><span>${escapeHtml(flav)}</span><strong>${voteCounts[flav]}</strong></div>`
+    ).join('')}
+  </div>`;
+
+  const panelsHtml = tableKeys
+    .map((key) => {
+      const meta = ADMIN_TABLES[key];
+      const rows = dataByTable[key];
+      const isActive = key === activeTab;
+
+      const headHtml = meta.columns.map((col) => `<th>${escapeHtml(col)}</th>`).join('');
+      const bodyHtml =
+        rows.length === 0
+          ? `<tr><td colspan="${meta.columns.length}" class="empty">No records yet.</td></tr>`
+          : rows
+              .map((row) => {
+                const cells = meta.columns.map((col) => `<td>${escapeHtml(row[col])}</td>`).join('');
+                return `<tr>${cells}</tr>`;
+              })
+              .join('');
+
+      return `<section class="panel${isActive ? ' active' : ''}" data-panel="${escapeHtml(key)}" role="tabpanel"${isActive ? '' : ' hidden'}>
+        <div class="panel-head">
+          <div>
+            <h2>${escapeHtml(meta.label)}</h2>
+            <p class="count-note">${rows.length} record${rows.length === 1 ? '' : 's'}</p>
+          </div>
+          <a class="csv-btn" href="/admin/export?table=${encodeURIComponent(key)}">Download ${escapeHtml(meta.label)} .csv</a>
+        </div>
+        ${key === 'votes' ? voteSummaryHtml : ''}
+        <div class="table-wrap">
+          <table>
+            <thead><tr>${headHtml}</tr></thead>
+            <tbody>${bodyHtml}</tbody>
+          </table>
+        </div>
+      </section>`;
+    })
+    .join('');
+
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>GERGIN Admin — D1 &amp; CSV Export</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #F8F2E7; color: #1D1815; }
+    header { background: #FFFDF8; border-bottom: 1px solid rgba(77,7,0,0.14); padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 1.2rem; color: #4D0700; letter-spacing: 0.04em; }
+    .brand span { font-size: 0.82rem; color: #5C6B4C; font-weight: 600; }
+    .logout-btn { padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(77,7,0,0.3); background: transparent; color: #4D0700; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .logout-btn:hover { background: rgba(77,7,0,0.08); }
+    main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 48px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tab-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: 999px; border: 1px solid rgba(77,7,0,0.2); background: #FFFDF8; color: #360500; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: #4D0700; border-color: #4D0700; color: #F8F2E7; }
+    .tab-btn .badge { font-size: 0.75rem; padding: 2px 7px; border-radius: 999px; background: rgba(92,107,76,0.16); color: #360500; }
+    .tab-btn.active .badge { background: rgba(248,242,231,0.2); color: #F8F2E7; }
+    .panel { background: #FFFDF8; border: 1px solid rgba(77,7,0,0.15); border-radius: 14px; padding: 20px; box-shadow: 0 8px 24px rgba(29,24,21,0.05); }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .panel-head h2 { margin: 0; font-size: 1.1rem; color: #4D0700; }
+    .count-note { margin: 3px 0 0; font-size: 0.82rem; color: #5A5048; }
+    .csv-btn { display: inline-block; text-decoration: none; padding: 9px 16px; border-radius: 999px; background: #5C6B4C; color: #fff; font-size: 0.85rem; font-weight: 600; }
+    .csv-btn:hover { background: #48563B; }
+    .summary-strip { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .summary-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 10px; background: #F8F2E7; border: 1px solid rgba(92,107,76,0.28); font-size: 0.84rem; text-transform: capitalize; }
+    .summary-pill strong { color: #4D0700; }
+    .table-wrap { overflow-x: auto; border: 1px solid rgba(77,7,0,0.12); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; text-align: left; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid rgba(77,7,0,0.08); vertical-align: top; }
+    th { background: #F3EAD9; color: #360500; font-weight: 700; white-space: nowrap; }
+    td { max-width: 360px; word-break: break-word; }
+    tr:last-child td { border-bottom: 0; }
+    .empty { text-align: center; color: #6B6159; padding: 24px; }
+    @media (max-width: 640px) {
+      header, main { padding-left: 14px; padding-right: 14px; }
+      .panel { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>GERGIN Admin</h1>
+      <span>D1 Submissions &amp; UTF-8 CSV Export</span>
+    </div>
+    <form method="POST" action="/admin/logout">
+      <button type="submit" class="logout-btn">Sign Out</button>
+    </form>
+  </header>
+  <main>
+    <div class="tabs" role="tablist" aria-label="Database Tables">
+      ${tabsHtml}
+    </div>
+    ${panelsHtml}
+  </main>
+  <script>
+    (function () {
+      var btns = document.querySelectorAll('.tab-btn');
+      var panels = document.querySelectorAll('.panel');
+      btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-tab');
+          btns.forEach(function (b) {
+            var match = b.getAttribute('data-tab') === target;
+            b.classList.toggle('active', match);
+            b.setAttribute('aria-selected', match ? 'true' : 'false');
+          });
+          panels.forEach(function (p) {
+            var match = p.getAttribute('data-panel') === target;
+            p.classList.toggle('active', match);
+            if (match) p.removeAttribute('hidden');
+            else p.setAttribute('hidden', '');
+          });
+          if (window.history && window.history.replaceState) {
+            var u = new URL(window.location.href);
+            u.searchParams.set('tab', target);
+            window.history.replaceState(null, '', u.toString());
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>`;
+
+  return htmlResponse(html, 200);
+}

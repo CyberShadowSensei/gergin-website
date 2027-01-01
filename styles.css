@@ -8888,6 +8888,10 @@ main p {
   overscroll-behavior: contain;
 }
 
+.mobile-nav {
+  overflow-y: auto;
+}
+
 /* Consistent interactive button floor */
 .pill-btn,
 .pill-btn-ghost {
@@ -10432,6 +10436,24 @@ body.mobile-menu-open .brand-wordmark {
   opacity: 0.78;
 }
 
+.ws-spec-grid > div:nth-child(3):last-child {
+  grid-column: 1 / -1;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(77, 7, 0, 0.14);
+}
+
+.ws-card-bold .ws-spec-grid > div:nth-child(3):last-child,
+.ws-card-sage .ws-spec-grid > div:nth-child(3):last-child {
+  border-top-color: rgba(248, 242, 231, 0.22);
+}
+
+.ws-variant-quote {
+  font-size: 0.9rem;
+  font-style: italic;
+  line-height: 1.5;
+  opacity: 0.9;
+}
+
 .ws-variant-photo {
   margin-top: auto;
   border-radius: 14px;
@@ -10568,6 +10590,39 @@ body.mobile-menu-open .brand-wordmark {
 
 .ws-row-bench th,
 .ws-row-bench td {
+  color: var(--crisp-muted);
+}
+
+.ws-rate-callout {
+  margin-top: 18px;
+  padding: 20px 24px;
+  border-radius: var(--radius-lg);
+  background: var(--deep-oxblood);
+  color: var(--warm-cream);
+  border: 1px solid rgba(217, 196, 160, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.ws-rate-callout p {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: rgba(248, 242, 231, 0.88);
+  max-width: 720px;
+  min-width: 0;
+}
+
+.ws-rate-callout strong {
+  color: var(--warm-beige);
+}
+
+.ws-table-footnote {
+  margin-top: 12px;
+  font-size: 0.78rem;
+  line-height: 1.55;
   color: var(--crisp-muted);
 }
 
@@ -10946,8 +11001,86 @@ body.mobile-menu-open .brand-wordmark {
   .ws-field-row {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ws-hero-ctas .pill-btn {
+  .ws-hero-ctas .pill-btn,
+  .ws-rate-callout .pill-btn {
     width: 100%;
     justify-content: space-between;
   }
+}
+
+/* ==========================================================================
+   V38: Subtle Wholesale Nav Highlight & Honeypot Field Hiding
+   ========================================================================== */
+.hp-field {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.nav-links a.nav-wholesale {
+  padding: 5px 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(92, 107, 76, 0.34);
+  background: rgba(92, 107, 76, 0.08);
+  color: var(--deep-oxblood);
+  opacity: 1;
+  font-weight: 600;
+  transition: background 0.2s var(--ease-out), border-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
+}
+
+.nav-links a.nav-wholesale::after {
+  display: none;
+}
+
+.nav-links a.nav-wholesale.nav-active {
+  background: rgba(77, 7, 0, 0.09);
+  border-color: var(--oxblood);
+  color: var(--oxblood);
+  font-weight: 700;
+}
+
+.pdp-header-dark .nav-links a.nav-wholesale {
+  border-color: rgba(217, 196, 160, 0.38);
+  background: rgba(217, 196, 160, 0.1);
+  color: var(--warm-cream);
+}
+
+@media (hover: hover) {
+  .nav-links a.nav-wholesale:hover {
+    background: rgba(92, 107, 76, 0.16);
+    border-color: var(--sage);
+  }
+  .nav-links a.nav-wholesale.nav-active:hover {
+    background: rgba(77, 7, 0, 0.14);
+    border-color: var(--oxblood);
+  }
+  .pdp-header-dark .nav-links a.nav-wholesale:hover {
+    background: rgba(217, 196, 160, 0.2);
+    border-color: var(--warm-beige);
+  }
+}
+
+.mobile-nav a.nav-wholesale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mobile-nav a.nav-wholesale::after {
+  content: 'B2B';
+  font-family: var(--font-body);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(92, 107, 76, 0.65);
+  background: rgba(92, 107, 76, 0.28);
+  color: var(--warm-beige);
+  flex-shrink: 0;
 }
