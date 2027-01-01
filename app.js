@@ -859,36 +859,101 @@
   });
   window.addEventListener('resize', () => accItems.forEach(syncAccHeight));
 
-  /* ---------- Wholesale Modal ---------- */
+  /* ---------- Wholesale Qualification Modal & Inline Form ---------- */
   const wsModal = document.getElementById('wholesaleModal');
-  const openWS = () => {
+  const wsInlineForm = document.getElementById('wholesaleInlineForm');
+  const WS_INTENT_MAP = {
+    tasting: 'Book a Tasting (1 Crisp + 1 Bold, 500 ml each)',
+    starter: 'Request a Starter Kit (Available on request)',
+    standing: 'Monthly Standing-Order Restock (35-bottle box)',
+    menu: 'Menu Placement Kit + Bulk Order',
+  };
+
+  const applyWsIntent = (form, intentKey) => {
+    if (!form || !intentKey) return;
+    const resolved = WS_INTENT_MAP[intentKey] || intentKey;
+    const intentSelect = form.querySelector('[data-ws-field="intent"]');
+    if (intentSelect) {
+      const match = Array.from(intentSelect.options).find((o) => o.value === resolved);
+      if (match) intentSelect.value = resolved;
+    }
+    const menuKitBox = form.querySelector('[data-ws-field="menuKit"]');
+    if (menuKitBox && (intentKey === 'menu' || resolved.includes('Menu Placement Kit'))) {
+      menuKitBox.checked = true;
+    }
+  };
+
+  const openWS = (intentKey) => {
     toggleMobileMenu(false);
+    const modalForm = wsModal?.querySelector('.ws-qual-form');
+    if (intentKey && modalForm) applyWsIntent(modalForm, intentKey);
     wsModal?.classList.add('open');
     wsModal?.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    setTimeout(() => {
+      modalForm?.querySelector('[data-ws-field="name"]')?.focus();
+    }, 60);
   };
+
   const closeWS = () => {
     wsModal?.classList.remove('open');
     wsModal?.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
+    if (!bagDrawer?.classList.contains('open')) {
+      document.body.style.overflow = '';
+    }
   };
-  ['openWholesaleBtn', 'footerWholesaleBtn', 'mobileWholesaleBtn', 'aboutTradeBtn'].forEach((id) =>
-    document.getElementById(id)?.addEventListener('click', openWS)
-  );
+
+  ['openWholesaleBtn', 'footerWholesaleBtn', 'mobileWholesaleBtn', 'aboutTradeBtn'].forEach((id) => {
+    const el = document.getElementById(id);
+    el?.addEventListener('click', () => openWS(el.dataset.wsIntent));
+  });
+
+  document.querySelectorAll('[data-ws-intent]').forEach((trigger) => {
+    if (['openWholesaleBtn', 'footerWholesaleBtn', 'mobileWholesaleBtn', 'aboutTradeBtn'].includes(trigger.id)) return;
+    trigger.addEventListener('click', () => {
+      const intentKey = trigger.dataset.wsIntent;
+      if (wsInlineForm && trigger.dataset.wsModal !== 'true') {
+        applyWsIntent(wsInlineForm, intentKey);
+        wsInlineForm.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'center' });
+        setTimeout(() => {
+          wsInlineForm.querySelector('[data-ws-field="name"]')?.focus({ preventScroll: true });
+        }, prefersReduced ? 0 : 280);
+      } else {
+        openWS(intentKey);
+      }
+    });
+  });
+
   document.getElementById('closeWholesaleBtn')?.addEventListener('click', closeWS);
   wsModal?.addEventListener('click', (e) => {
     if (e.target === wsModal) closeWS();
   });
-  document.getElementById('wholesaleForm')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = document.getElementById('wsName').value.trim();
-    const city = document.getElementById('wsCity').value.trim();
-    const contact = document.getElementById('wsEmail').value.trim();
-    const msg = `Hi GERGIN! Trade / tasting inquiry:\nName & Venue: ${name}\nCity: ${city}\nContact: ${contact}`;
-    window.open(`https://wa.me/919412047564?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-    closeWS();
-    e.target.reset();
-    showToast('Opening WhatsApp to send your trade request...');
+
+  document.querySelectorAll('.ws-qual-form').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const intent = (form.querySelector('[data-ws-field="intent"]')?.value || '').trim();
+      const name = (form.querySelector('[data-ws-field="name"]')?.value || '').trim();
+      const venue = (form.querySelector('[data-ws-field="venue"]')?.value || '').trim();
+      const venueType = (form.querySelector('[data-ws-field="venueType"]')?.value || '').trim();
+      const city = (form.querySelector('[data-ws-field="city"]')?.value || '').trim();
+      const volume = (form.querySelector('[data-ws-field="volume"]')?.value || '').trim();
+      const menuKit = Boolean(form.querySelector('[data-ws-field="menuKit"]')?.checked);
+      const msg = [
+        'Hi GERGIN Trade Team!',
+        `Request: ${intent || 'HORECA Trade Inquiry'}`,
+        `Name & Role: ${name}`,
+        `Venue & Link: ${venue}`,
+        `Venue Type: ${venueType}`,
+        `City: ${city}`,
+        `Est. Monthly Volume: ${volume}`,
+        `Menu Placement Kit: ${menuKit ? 'Yes' : 'No'}`,
+      ].join('\n');
+      window.open(`https://wa.me/919412047564?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      if (form.closest('#wholesaleModal')) closeWS();
+      form.reset();
+      showToast('Opening WhatsApp to send your trade request...');
+    });
   });
 
   /* ---------- Newsletter & Flavour Suggestion Forms (WhatsApp Handoff) ---------- */

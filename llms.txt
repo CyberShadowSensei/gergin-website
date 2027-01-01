@@ -42,6 +42,15 @@
 - **Nutrition (per 100 ml concentrate / per 500 ml bottle):** Energy 34.5 Kcal (172.5 Kcal) | Protein 0.03 g (0.15 g) | Total Fat 0 g (<0.1 g) | Carbohydrate 8.6 g (43 g) | Total Sugar 8.5 g (42.5 g).
 - **Dietary & Shelf Life:** Non-alcoholic (0% alcohol), 100% vegetarian, zero chemical preservatives, zero synthetic dyes. Shake well before use, store refrigerated, and consume within 2 weeks (14 days) of opening.
 
+## HORECA & Trade Wholesale
+- **Trade Page:** https://shop.drinkgergin.workers.dev/wholesale
+- **Downloadable Sell Sheet (PDF):** https://shop.drinkgergin.workers.dev/assets/gergin-horeca-sell-sheet.pdf
+- **MOQ & Pricing:** 35 bottles per box (₹7,000 MOQ) at ₹200/bottle (HORECA) vs ₹300 MRP (33.3% margin). 17.5 L base pours 175–350 drinks.
+- **Per-200 ml Glass Cost (with Kinley club soda ₹20 / 750 ml):** 50 ml Pour + soda = ₹24 (40% cheaper vs Schweppes MRP, 61–68% vs Gunsberg MRP) | Crisp 1:2 + soda = ₹30 | Bold 1:1 + soda = ₹43.
+- **Storage Savings (vs 300 ml cans eq.):** Bold 1:1 saves 50% (35.0 L/box, 117 cans eq.) | Crisp 1:2 saves 67% (52.5 L/box, 175 cans eq.) | 50 ml Pour saves 75% (70.0 L/box, 233 cans eq.).
+- **Trial & Starter Kits:** Tasting Kit (1 Crisp + 1 Bold, 500 ml each) and Starter Kit (Available on request).
+- **Trade Contact:** Shriyukt | +91 94120 47564 | gergin.beverages@gmail.com
+
 ## Shipping & Returns (India Only)
 - **Shipping Fee:** ₹99 flat shipping; **Free shipping on orders ≥ ₹999** (4-Packs, Mixed 4-Pack, and Cases of 12 ship free).
 - **Delivery Timelines:** 1–2 business days (Dehradun & Uttarakhand), 2–3 days (Delhi NCR & North India), 3–4 days (Metros), 4–6 days (Rest of India).
@@ -54,6 +63,7 @@
 - [Recipes & Ratios](https://shop.drinkgergin.workers.dev/recipes)
 - [About Us & Story](https://shop.drinkgergin.workers.dev/about)
 - [Coming Soon (200 ml Syrup Concepts)](https://shop.drinkgergin.workers.dev/coming-soon)
+- [Trade / Bulk (HORECA Wholesale)](https://shop.drinkgergin.workers.dev/wholesale)
 - [Shipping Policy](https://shop.drinkgergin.workers.dev/shipping)
 - [Refunds & Cancellations](https://shop.drinkgergin.workers.dev/refunds)
 - [Privacy Policy](https://shop.drinkgergin.workers.dev/privacy)

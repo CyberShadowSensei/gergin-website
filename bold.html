@@ -159,7 +159,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,500;1,600;1,700;1,800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=36" />
+  <link rel="stylesheet" href="styles.css?v=37" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=34" />
 </head>
 <body class="pdp-page pdp-bold">
@@ -195,6 +195,7 @@
         <li><a href="recipes.html">Recipes</a></li>
         <li><a href="coming-soon.html">Coming Soon</a></li>
         <li><a href="about.html">About Us</a></li>
+        <li><a href="wholesale.html">Trade / Bulk</a></li>
       </ul>
 
       <div class="nav-actions">
@@ -225,8 +226,9 @@
     <a href="recipes.html">Recipes &amp; Ratios</a>
     <a href="coming-soon.html">Coming Soon</a>
     <a href="about.html">About Us</a>
+    <a href="wholesale.html">Trade / Bulk</a>
     <button class="pill-btn pill-btn-ember" id="mobileWholesaleBtn">
-      <span>Stock Gergin at Your Bar</span>
+      <span>Book a Tasting Kit</span>
       <span class="pill-arrow" aria-hidden="true">↗</span>
     </button>
   </div>
@@ -586,6 +588,7 @@
             <li><a href="recipes.html">Recipes &amp; Ratios</a></li>
             <li><a href="coming-soon.html">Coming Soon</a></li>
             <li><a href="about.html">About Us &amp; Journey</a></li>
+            <li><a href="wholesale.html">Trade / Bulk</a></li>
           </ul>
         </div>
         <div class="footer-col">
@@ -655,18 +658,44 @@
   </aside>
 
   <!-- Wholesale Modal -->
-  <div class="modal-backdrop" id="wholesaleModal" role="dialog" aria-modal="true" aria-label="Request trade sample" aria-hidden="true">
+  <div class="modal-backdrop" id="wholesaleModal" role="dialog" aria-modal="true" aria-label="HORECA Trade Qualification" aria-hidden="true">
     <div class="modal-card">
       <button class="icon-close modal-close" id="closeWholesaleBtn" aria-label="Close modal">×</button>
-      <span class="kicker">● BREWED EARTH TRADE ●</span>
+      <span class="kicker">● BREWED EARTH TRADE · HORECA ●</span>
       <h3>Stock GERGIN at your <em>venue.</em></h3>
-      <p class="modal-desc">Tell us about your café, bar, restaurant, or studio. We'll arrange a chilled tasting drop.</p>
-      <form id="wholesaleForm" class="modal-form">
-        <input type="text" id="wsName" placeholder="Your name &amp; venue" required />
-        <input type="text" id="wsCity" placeholder="City (e.g., Delhi, Mumbai, Dehradun)" required />
-        <input type="text" id="wsEmail" placeholder="Work email or phone" required />
+      <p class="modal-desc">Book a Tasting Kit (1 Crisp + 1 Bold, 500 ml each) or request a Starter Kit. Share your venue details to continue on WhatsApp.</p>
+      <form id="wholesaleForm" class="modal-form ws-qual-form">
+        <label class="ws-field-label" for="wsModalIntent">Request / Kit</label>
+        <select id="wsModalIntent" data-ws-field="intent" required>
+          <option value="Book a Tasting (1 Crisp + 1 Bold, 500 ml each)">Book a Tasting (1 Crisp + 1 Bold, 500 ml each)</option>
+          <option value="Request a Starter Kit (Available on request)">Request a Starter Kit (Available on request)</option>
+          <option value="Monthly Standing-Order Restock (35-bottle box)">Monthly Standing-Order Restock (35-bottle box)</option>
+          <option value="Menu Placement Kit + Bulk Order">Menu Placement Kit + Bulk Order</option>
+        </select>
+        <input type="text" data-ws-field="name" placeholder="Name &amp; Role (e.g., Kabir, Bar Manager)" required />
+        <input type="text" data-ws-field="venue" placeholder="Venue Name + Google Maps / IG link" required />
+        <select data-ws-field="venueType" required>
+          <option value="" disabled selected>Venue Type</option>
+          <option value="Café / Breakfast / Catering">Café / Breakfast / Catering</option>
+          <option value="Hotel / Lounge / Events">Hotel / Lounge / Events</option>
+          <option value="Restaurant / Dining Room">Restaurant / Dining Room</option>
+          <option value="Bar / Pub">Bar / Pub</option>
+          <option value="Retail / Studio">Retail / Studio</option>
+        </select>
+        <input type="text" data-ws-field="city" placeholder="City (e.g., Delhi, Mumbai, Dehradun)" required />
+        <select data-ws-field="volume" required>
+          <option value="" disabled selected>Est. Monthly Volume</option>
+          <option value="Trial First (Tasting Kit)">Trial First (Tasting Kit)</option>
+          <option value="1 Box (35 bottles · ₹7,000 MOQ)">1 Box (35 bottles · ₹7,000 MOQ)</option>
+          <option value="2–4 Boxes (70–140 bottles)">2–4 Boxes (70–140 bottles)</option>
+          <option value="5+ Boxes (175+ bottles)">5+ Boxes (175+ bottles)</option>
+        </select>
+        <label class="ws-checkbox-row">
+          <input type="checkbox" data-ws-field="menuKit" />
+          <span>Include Menu Placement Kit (table tents, back-bar shelf card &amp; pour specs)</span>
+        </label>
         <button type="submit" class="pill-btn pill-btn-dark full-width">
-          <span>Request Tasting Drop</span>
+          <span>Continue on WhatsApp</span>
           <span class="pill-arrow" aria-hidden="true">↗</span>
         </button>
       </form>
@@ -687,6 +716,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <span class="sr-only" aria-live="polite" id="packLiveStatus"></span>
-  <script src="app.js?v=33"></script>
+  <script src="app.js?v=34"></script>
 </body>
 </html>

@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gergin</title>
+  <meta name="description" content="GERGIN HORECA &amp; Trade Wholesale by Brewed Earth. ₹24–₹43 per 200 ml glass (soda included), 33.3% retail margin, 50–75% storage savings, MOQ 35 bottles (₹7,000). Book a Tasting Kit or request a Starter Kit." />
+  <link rel="canonical" href="https://shop.drinkgergin.workers.dev/wholesale" />
+  <meta property="og:url" content="https://shop.drinkgergin.workers.dev/wholesale" />
+  <meta property="og:title" content="GERGIN HORECA &amp; Trade Wholesale — ₹24–₹43 Per 200 ml Glass" />
+  <meta property="og:description" content="Pour cost math, 50–75% storage savings, 33.3% retail margin, Tasting Kit (1 Crisp + 1 Bold, 500 ml each), and Starter Kit for cafés, bars, hotels, and restaurants." />
+  <meta property="og:image" content="https://shop.drinkgergin.workers.dev/assets/gergin-hero-duo.webp" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="GERGIN HORECA &amp; Trade Wholesale — ₹24–₹43 Per 200 ml Glass" />
+  <meta name="twitter:description" content="Concentrated ginger &amp; botanical pours built for bar speed, unit economics, and 50–75% storage savings." />
+  <meta name="twitter:image" content="https://shop.drinkgergin.workers.dev/assets/gergin-hero-duo.webp" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://shop.drinkgergin.workers.dev/" },
+      { "@type": "ListItem", "position": 2, "name": "Trade / Bulk", "item": "https://shop.drinkgergin.workers.dev/wholesale" }
+    ]
+  }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Poppins:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,500;1,600;1,700;1,800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=37" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=34" />
+</head>
+<body class="subpage wholesale-page">
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- Announcement Bar -->
+  <div class="announcement-bar" role="region" aria-label="Announcement">
+    <div class="announcement-inner">
+      <span class="dot-ember" aria-hidden="true"></span>
+      <p>HORECA &amp; Trade · MOQ 35 bottles (₹7,000) · Made in Uttarakhand</p>
+      <a href="https://wa.me/919412047564?text=Hi%20GERGIN%20Trade%20Team!%20I%27d%20like%20to%20discuss%20HORECA%20supply." target="_blank" rel="noopener noreferrer" class="track-order-pill">Trade Desk ↗</a>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <header class="site-header" id="siteHeader">
+    <nav class="nav-container" aria-label="Primary navigation">
+      <a href="index.html" class="brand-logo" aria-label="GERGIN home">
+        <span class="brand-wordmark">GERGIN</span>
+        <span class="brand-check" aria-hidden="true" title="Signature gold cap"></span>
+      </a>
+
+      <ul class="nav-links" id="navLinks">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="crisp.html">Crisp</a></li>
+        <li><a href="bold.html">Bold</a></li>
+        <li><a href="recipes.html">Recipes</a></li>
+        <li><a href="coming-soon.html">Coming Soon</a></li>
+        <li><a href="about.html">About Us</a></li>
+        <li><a href="wholesale.html" class="nav-active">Trade / Bulk</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <button class="bag-btn" id="openBagBtn" aria-label="Open shopping bag">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <span class="bag-count" id="bagCount">0</span>
+        </button>
+        <a href="index.html#drinks" class="pill-btn pill-btn-dark nav-cta">
+          <span>Shop Bottles</span>
+          <span class="pill-arrow" aria-hidden="true">↗</span>
+        </a>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu" aria-expanded="false">
+          <span></span><span></span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Mobile Nav Drawer -->
+  <div class="mobile-nav" id="mobileNav" aria-hidden="true">
+    <a href="index.html">Home</a>
+    <a href="crisp.html">GERGIN Crisp</a>
+    <a href="bold.html">GERGIN Bold</a>
+    <a href="recipes.html">Recipes &amp; Ratios</a>
+    <a href="coming-soon.html">Coming Soon</a>
+    <a href="about.html">About Us</a>
+    <a href="wholesale.html">Trade / Bulk</a>
+    <button class="pill-btn pill-btn-ember" id="mobileWholesaleBtn">
+      <span>Book a Tasting Kit</span>
+      <span class="pill-arrow" aria-hidden="true">↗</span>
+    </button>
+  </div>
+
+  <main>
+    <!-- ================= 1. UNIT-ECONOMICS HORECA HERO ================= -->
+    <section class="ws-hero">
+      <div class="container">
+        <nav class="pdp-breadcrumb" aria-label="Breadcrumb">
+          <a href="index.html">Home</a>
+          <span>/</span>
+          <strong aria-current="page">Trade / Bulk</strong>
+        </nav>
+
+        <div class="ws-hero-grid">
+          <div class="ws-hero-copy">
+            <span class="kicker">● HORECA &amp; TRADE · BREWED EARTH ●</span>
+            <h1>₹24–₹43 per <em>200 ml glass.</em></h1>
+            <p class="ws-hero-lead">
+              Concentrated Kumaon ginger, Chakrata rosemary, and Garhwal botanicals built for bar speed and back-of-house margin — <strong>33.3%</strong> retail margin and <strong>50–75%</strong> storage savings versus canned RTD mixers.
+            </p>
+
+            <div class="ws-kpi-strip" aria-label="Key wholesale metrics">
+              <div class="ws-kpi-pill">
+                <strong>₹24–₹43</strong>
+                <span>Per 200 ml glass (soda incl.)</span>
+              </div>
+              <div class="ws-kpi-pill">
+                <strong>33.3%</strong>
+                <span>Retail margin (₹200 vs ₹300 MRP)</span>
+              </div>
+              <div class="ws-kpi-pill">
+                <strong>50–75%</strong>
+                <span>Less storage vs RTD cans</span>
+              </div>
+            </div>
+
+            <div class="ws-hero-ctas">
+              <button type="button" class="pill-btn pill-btn-dark" data-ws-intent="tasting">
+                <span>Book a Tasting</span>
+                <span class="pill-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button type="button" class="pill-btn pill-btn-ember" data-ws-intent="starter">
+                <span>Request a Starter Kit</span>
+                <span class="pill-arrow" aria-hidden="true">↗</span>
+              </button>
+              <a href="assets/gergin-horeca-sell-sheet.pdf" download="GERGIN-HORECA-Sell-Sheet.pdf" class="pill-btn pill-btn-ghost">
+                <span>Download HORECA PDF</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="ws-hero-media reveal">
+            <img src="assets/gergin-hero-duo.webp" alt="GERGIN Crisp and Bold 500 ml glass bottles beside a poured ginger rosemary highball" />
+            <div class="ws-hero-caption">
+              <span>₹200 / bottle (HORECA)</span>
+              <span>MOQ 35 bottles (₹7,000) · 175–350 drinks</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 2. VARIANTS, PRICING & BOX ECONOMICS ================= -->
+    <section class="ws-section ws-section-light" id="ws-economics">
+      <div class="container">
+        <div class="section-header split reveal">
+          <div>
+            <span class="kicker">● VARIANTS, YIELD &amp; BOX MATH ●</span>
+            <h2>Two concentrates, <em>three pour tiers.</em></h2>
+          </div>
+          <p class="section-subtitle">
+            Every 500 ml gold-cap glass bottle costs <strong>₹200 / bottle (HORECA)</strong> against a <strong>₹300 MRP (33.3% margin)</strong>. One box of <strong>35 bottles (₹7,000 MOQ)</strong> holds <strong>17.5 L</strong> of concentrate and pours <strong>175 to 350 drinks</strong>.
+          </p>
+        </div>
+
+        <div class="ws-variant-grid">
+          <!-- 01 / MILD · CRISP -->
+          <article class="ws-variant-card ws-card-crisp reveal">
+            <div class="ws-variant-head">
+              <span class="ws-variant-num">01 / MILD · CRISP</span>
+              <span class="ws-label-tag">White Label · 500 ml</span>
+            </div>
+            <h3><span class="type-brand">GERGIN</span> <span class="type-flavour">Crisp</span></h3>
+            <p class="ws-variant-fit">Best for cafés, mocktails, iced or hot tea, brunch, buffets, and big catering pours.</p>
+            <div class="ws-spec-grid">
+              <div>
+                <strong>1:2 mix</strong>
+                <span>1.50 L · 7.5 gls / bottle</span>
+              </div>
+              <div>
+                <strong>52.5 L / 262 gls</strong>
+                <span>Per 35-bottle box</span>
+              </div>
+            </div>
+            <div class="ws-variant-photo">
+              <img src="assets/gergin-crisp-case12.webp" alt="GERGIN Crisp bottles in kraft divider carton" loading="lazy" />
+            </div>
+          </article>
+
+          <!-- 02 / STRONG · BOLD -->
+          <article class="ws-variant-card ws-card-bold reveal">
+            <div class="ws-variant-head">
+              <span class="ws-variant-num">02 / STRONG · BOLD</span>
+              <span class="ws-label-tag ws-label-tag-dark">Oxblood Label · 500 ml</span>
+            </div>
+            <h3><span class="type-brand">GERGIN</span> <span class="type-flavour">Bold</span></h3>
+            <p class="ws-variant-fit">Best for cocktails with gin, vodka or rum, lounges, and rich food pairings.</p>
+            <div class="ws-spec-grid">
+              <div>
+                <strong>1:1 mix</strong>
+                <span>1.00 L · 5.0 gls / bottle</span>
+              </div>
+              <div>
+                <strong>35.0 L / 175 gls</strong>
+                <span>Per 35-bottle box</span>
+              </div>
+            </div>
+            <div class="ws-variant-photo">
+              <img src="assets/gergin-bold-case12.webp" alt="GERGIN Bold bottles in kraft divider carton" loading="lazy" />
+            </div>
+          </article>
+
+          <!-- 50 ML POUR TIER -->
+          <article class="ws-variant-card ws-card-sage reveal">
+            <div class="ws-variant-head">
+              <span class="ws-variant-num">50 ML POUR</span>
+              <span class="ws-label-tag ws-label-tag-sage">Standard Bar Jigger</span>
+            </div>
+            <h3>High-Speed Bar Spec</h3>
+            <p class="ws-variant-fit">Built for consistent 30-second highballs, spirit builds, and high-volume service.</p>
+            <div class="ws-spec-grid">
+              <div>
+                <strong>10 serves (₹20 base)</strong>
+                <span>Per 500 ml bottle</span>
+              </div>
+              <div>
+                <strong>70.0 L / 350 gls</strong>
+                <span>Per 35-bottle box (with soda)</span>
+              </div>
+            </div>
+            <div class="ws-pour-callout">
+              <strong>₹24 total pour cost</strong>
+              <span>50 ml GERGIN (₹20 base) + 150 ml Kinley soda (₹4) = 200 ml glass.</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Box Economics Strip -->
+        <div class="ws-box-math reveal">
+          <div class="ws-box-cell">
+            <span>HORECA Rate</span>
+            <strong>₹200 / bottle</strong>
+            <small>vs ₹300 MRP (33.3% margin)</small>
+          </div>
+          <div class="ws-box-cell">
+            <span>MOQ Box</span>
+            <strong>35 bottles (₹7,000)</strong>
+            <small>17.5 L base = 175 to 350 drinks</small>
+          </div>
+          <div class="ws-box-cell">
+            <span>Menu Breakeven</span>
+            <strong>~40–45 drinks</strong>
+            <small>At ₹180–₹200/drink after ₹24 prep cost</small>
+          </div>
+          <div class="ws-box-cell">
+            <span>Retail Resale Spread</span>
+            <strong>₹3,500</strong>
+            <small>Potential gross resale spread at MRP before taxes/other costs</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 3. PER-200 ML GLASS COST COMPARISONS ================= -->
+    <section class="ws-section ws-section-cream" id="ws-comparisons">
+      <div class="container">
+        <div class="section-header split reveal">
+          <div>
+            <span class="kicker">● POUR COST BENCHMARK · CLUB SODA INCLUDED ●</span>
+            <h2>Per-200 ml glass <em>cost comparison.</em></h2>
+          </div>
+          <p class="section-subtitle">
+            All GERGIN pour figures below include chilled club soda calculated on <strong>Kinley ₹20 / 750 ml</strong> alongside real Indian retail/HORECA RTD benchmarks.
+          </p>
+        </div>
+
+        <div class="ws-table-wrap reveal">
+          <table class="ws-table">
+            <caption>Per-200 ml Glass Cost — GERGIN + Kinley Soda vs Ready-to-Drink Cans &amp; Bottles</caption>
+            <thead>
+              <tr>
+                <th scope="col">Serve / Benchmark</th>
+                <th scope="col">Per 200 ml Glass</th>
+                <th scope="col">Breakdown / Retail Reference</th>
+                <th scope="col">Cost Advantage</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="ws-row-highlight">
+                <th scope="row">50 ml Pour + soda</th>
+                <td><strong>₹24</strong></td>
+                <td>₹20 base + ₹4 soda (Kinley ₹20 / 750 ml)</td>
+                <td><strong>40% cheaper</strong> vs Schweppes MRP · <strong>61–68%</strong> vs Gunsberg MRP</td>
+              </tr>
+              <tr class="ws-row-highlight">
+                <th scope="row">Crisp 1:2 + soda</th>
+                <td><strong>₹30</strong></td>
+                <td>₹26.67 base + ₹3.56 soda</td>
+                <td><strong>24% cheaper</strong> vs Schweppes · <strong>50–59%</strong> vs Gunsberg</td>
+              </tr>
+              <tr class="ws-row-highlight">
+                <th scope="row">Bold 1:1 + soda</th>
+                <td><strong>₹43</strong></td>
+                <td>₹40.00 base + ₹2.67 soda</td>
+                <td><strong>30–42% cheaper</strong> vs Gunsberg · double strength vs Schweppes ₹40 / 200 ml at +₹2.67</td>
+              </tr>
+              <tr class="ws-row-bench">
+                <th scope="row">Schweppes Ginger Ale (300 ml can)</th>
+                <td>₹40</td>
+                <td>₹60 MRP/can</td>
+                <td>Single-strength canned soda benchmark</td>
+              </tr>
+              <tr class="ws-row-bench">
+                <th scope="row">Gunsberg Ginger Ale/Beer (325 ml bottle)</th>
+                <td>₹61–₹74</td>
+                <td>₹99 BigBasket / ₹120 MRP/btl</td>
+                <td>RTD craft bottle benchmark</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 4. STORAGE SAVINGS ================= -->
+    <section class="ws-section ws-section-oxblood" id="ws-storage">
+      <div class="container">
+        <div class="section-header split reveal">
+          <div>
+            <span class="kicker kicker-light">● BACK-OF-HOUSE &amp; CHILLER FOOTPRINT ●</span>
+            <h2>50–75% less <em>storage</em> per 35-bottle box.</h2>
+          </div>
+          <p class="section-subtitle ws-sub-light">
+            One 35-bottle box stores just <strong>17.5 L</strong> of concentrate in ambient/chilled storage, replacing <strong>117 to 233</strong> 300 ml cans equivalent on service.
+          </p>
+        </div>
+
+        <div class="ws-storage-grid">
+          <article class="ws-storage-card reveal">
+            <span class="ws-storage-pct">50% saved</span>
+            <h3>Bold 1:1</h3>
+            <ul>
+              <li><strong>35.0 L/box (2×)</strong> poured volume</li>
+              <li><strong>117 cans eq.</strong> (300 ml can equivalent)</li>
+              <li>Replaces <strong>70 × 500 ml RTD</strong></li>
+            </ul>
+          </article>
+
+          <article class="ws-storage-card reveal">
+            <span class="ws-storage-pct">67% saved</span>
+            <h3>Crisp 1:2</h3>
+            <ul>
+              <li><strong>52.5 L/box (3×)</strong> poured volume</li>
+              <li><strong>175 cans eq.</strong> (300 ml can equivalent)</li>
+              <li>Replaces <strong>105 × 500 ml RTD</strong></li>
+            </ul>
+          </article>
+
+          <article class="ws-storage-card reveal">
+            <span class="ws-storage-pct">75% saved</span>
+            <h3>50 ml Pour</h3>
+            <ul>
+              <li><strong>70.0 L/box (4×)</strong> poured volume</li>
+              <li><strong>233 cans eq.</strong> (300 ml can equivalent)</li>
+              <li>4× poured output per 17.5 L stored</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 5. POSITIONING, 3 VENUE CARDS & 3 BAR BUILDS ================= -->
+    <section class="ws-section ws-section-light" id="ws-venues">
+      <div class="container">
+        <div class="ws-positioning reveal">
+          <span class="kicker">● NOT JUST A MIXER ●</span>
+          <h2>Why guests order a <em>second glass.</em></h2>
+          <div class="ws-pillars-grid">
+            <div class="ws-pillar">
+              <span>01</span>
+              <strong>It wakes up the appetite</strong>
+              <p>Fresh Pahadi ginger heat opens the palate before a meal instead of coating it in soda-fountain syrup.</p>
+            </div>
+            <div class="ws-pillar">
+              <span>02</span>
+              <strong>It makes you want another sip</strong>
+              <p>Chakrata rosemary keeps the finish crisp, herbal, and dry enough for repeat orders.</p>
+            </div>
+            <div class="ws-pillar">
+              <span>03</span>
+              <strong>A kick &amp; taste of its own</strong>
+              <p>Holds its spine in 0% ABV coolers and hot teas just as well as beside gin, vodka, whiskey, or dark rum.</p>
+            </div>
+          </div>
+          <p class="ws-proof-strip">Real ingredients · Ready in 30s · Brewed in Uttarakhand</p>
+        </div>
+
+        <!-- 3 Venue Cards -->
+        <div class="ws-subhead reveal">
+          <span class="kicker">● WHERE IT MOVES FASTEST ●</span>
+          <h3>Three venue formats</h3>
+        </div>
+        <div class="ws-venue-grid">
+          <article class="ws-venue-card reveal">
+            <span class="ws-venue-kicker">CAFÉS · BREAKFAST · CATERING</span>
+            <h4>Coolers &amp; Tea</h4>
+            <p>Crisp 1:2 coolers at ₹30/glass, iced ginger black teas, and hot ginger teas poured in under 30 seconds without peeling or muddling ginger root.</p>
+          </article>
+          <article class="ws-venue-card reveal">
+            <span class="ws-venue-kicker">HOTELS · LOUNGES · EVENTS</span>
+            <h4>Cocktails &amp; Mocktails</h4>
+            <p>Consistent 50 ml jigger pours (₹20 base) for Mules, Gin Bucks, Dark &amp; Spicy highballs, and zero-proof house signatures.</p>
+          </article>
+          <article class="ws-venue-card reveal">
+            <span class="ws-venue-kicker">RESTAURANTS · DINING ROOMS</span>
+            <h4>Made for Food</h4>
+            <p>Pairs cleanly with spicy, fried, grill, and coastal plates — priced cleanly at ₹180–₹200 on the beverage menu with ~40–45 drink box breakeven.</p>
+          </article>
+        </div>
+
+        <!-- 3 Signature Bar Builds -->
+        <div class="ws-subhead reveal">
+          <span class="kicker">● UNDER 30 SECONDS ON THE RAIL ●</span>
+          <h3>Three signature bar builds</h3>
+        </div>
+        <div class="ws-builds-grid">
+          <article class="ws-build-card reveal">
+            <span class="ws-build-meta">Build 01 · No-Alcohol / Café · ≤ 30s</span>
+            <h4>Ginger Rosemary Cooler</h4>
+            <ul>
+              <li>50 ml GERGIN Crisp (₹20 base)</li>
+              <li>150 ml chilled Kinley club soda (₹4)</li>
+              <li>Fresh lime wheel &amp; slapped rosemary over ice</li>
+            </ul>
+            <p class="ws-build-cost">Pour cost: <strong>₹24</strong> (or Crisp 1:2: 60 ml Crisp + 120 ml soda at <strong>₹30</strong>)</p>
+          </article>
+
+          <article class="ws-build-card reveal">
+            <span class="ws-build-meta">Build 02 · Highball / Lounge · ≤ 30s</span>
+            <h4>Dehradun Gin Buck</h4>
+            <ul>
+              <li>45 ml London Dry or Himalayan gin</li>
+              <li>45 ml GERGIN Crisp</li>
+              <li>90 ml chilled soda + lime &amp; rosemary sprig</li>
+            </ul>
+            <p class="ws-build-cost">Base GERGIN cost: <strong>₹18</strong> per 45 ml serve</p>
+          </article>
+
+          <article class="ws-build-card ws-build-dark reveal">
+            <span class="ws-build-meta">Build 03 · Bar Signature · ≤ 30s</span>
+            <h4>Mountain Mule / Dark &amp; Spicy</h4>
+            <ul>
+              <li>45 ml chilled vodka or dark rum</li>
+              <li>50–60 ml GERGIN Bold</li>
+              <li>60–70 ml chilled soda + 15 ml fresh lime</li>
+            </ul>
+            <p class="ws-build-cost">Base GERGIN cost: <strong>₹20–₹24</strong> per serve</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 6. TASTING KIT, STARTER KIT & RECURRING HOOKS ================= -->
+    <section class="ws-section ws-section-cream" id="ws-kits">
+      <div class="container">
+        <div class="section-header split reveal">
+          <div>
+            <span class="kicker">● TRIAL, STARTER &amp; RECURRING SUPPLY ●</span>
+            <h2>Start with a <em>bar trial</em> or box order.</h2>
+          </div>
+          <p class="section-subtitle">
+            Every HORECA partner starts by tasting GERGIN over real bar ice with soda and spirits, then scales into 35-bottle box supply.
+          </p>
+        </div>
+
+        <div class="ws-kits-grid">
+          <article class="ws-kit-card reveal">
+            <span class="ws-kit-tag">01 · Tasting / Bar Trial Kit</span>
+            <h3>1 Crisp + 1 Bold <em>(500 ml each)</em></h3>
+            <p>Both variants side by side so your bar team can test 1:2 Crisp coolers, 1:1 Bold highballs, and 50 ml jigger speed on shift.</p>
+            <button type="button" class="pill-btn pill-btn-dark" data-ws-intent="tasting">
+              <span>Book a Tasting</span>
+              <span class="pill-arrow" aria-hidden="true">↗</span>
+            </button>
+          </article>
+
+          <article class="ws-kit-card reveal">
+            <span class="ws-kit-tag">02 · Starter Kit</span>
+            <h3>Starter Kit <em>on request</em></h3>
+            <p>Available on request. Built for new openings, seasonal menu rollouts, and multi-outlet beverage trials.</p>
+            <button type="button" class="pill-btn pill-btn-ember" data-ws-intent="starter">
+              <span>Request a Starter Kit</span>
+              <span class="pill-arrow" aria-hidden="true">↗</span>
+            </button>
+          </article>
+
+          <article class="ws-kit-card reveal">
+            <span class="ws-kit-tag">03 · Menu Placement Kit</span>
+            <h3>Table tents &amp; <em>pour specs</em></h3>
+            <p>Optional Menu Placement Kit with table tents, back-bar shelf card, and 30-second bar rail spec cards for faster guest conversion.</p>
+            <button type="button" class="pill-btn pill-btn-ghost" data-ws-intent="menu">
+              <span>Add Menu Placement Kit</span>
+            </button>
+          </article>
+
+          <article class="ws-kit-card ws-kit-dark reveal">
+            <span class="ws-kit-tag">04 · Monthly Standing-Order Restock</span>
+            <h3>WhatsApp <em>restock nudge</em></h3>
+            <p>Never run dry before a weekend rush. Opt into a monthly WhatsApp restock nudge for 35-bottle boxes (₹7,000 MOQ) — zero auto-debit, confirm with one reply.</p>
+            <div class="ws-kit-actions">
+              <a href="https://wa.me/919412047564?text=Hi%20GERGIN%20Trade%20Team!%20Please%20set%20up%20a%20Monthly%20Standing-Order%20WhatsApp%20Restock%20nudge%20(35-bottle%20box%20%2F%20%E2%82%B97%2C000%20MOQ)%20for%20our%20venue." target="_blank" rel="noopener noreferrer" class="pill-btn pill-btn-coral">
+                <span>Set Standing-Order Nudge</span>
+                <span class="pill-arrow" aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </article>
+        </div>
+
+        <!-- Downloadable PDF Banner -->
+        <div class="ws-pdf-banner reveal">
+          <div>
+            <span class="kicker kicker-light">● PRINT &amp; SHARE WITH YOUR GM / BEVERAGE DIRECTOR ●</span>
+            <h3>Download the 2-page HORECA sell sheet (PDF).</h3>
+            <p>Includes variant yields, ₹24–₹43 pour cost math, Schweppes/Gunsberg benchmarks, storage savings, and FSSAI details.</p>
+          </div>
+          <a href="assets/gergin-horeca-sell-sheet.pdf" download="GERGIN-HORECA-Sell-Sheet.pdf" class="pill-btn pill-btn-coral">
+            <span>Download HORECA PDF</span>
+            <span class="pill-arrow" aria-hidden="true">↓</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hidden until real venue partners are confirmed -->
+    <section class="ws-proof-section" id="wsPartnerProof" hidden aria-hidden="true"></section>
+
+    <!-- ================= 7. INLINE TRADE QUALIFICATION FORM + CONTACT & COMPLIANCE ================= -->
+    <section class="ws-section ws-section-light" id="ws-inquiry">
+      <div class="container">
+        <div class="ws-inquiry-grid">
+          <div class="ws-form-card reveal">
+            <span class="kicker">● QUALIFY &amp; CONNECT DIRECTLY ●</span>
+            <h2>Book a Tasting or <em>request a kit.</em></h2>
+            <p class="ws-form-intro">Fill in your venue details below — submits directly into a pre-filled WhatsApp message to Shriyukt &amp; the Brewed Earth trade desk.</p>
+
+            <form id="wholesaleInlineForm" class="ws-qual-form">
+              <div class="ws-field">
+                <label class="ws-field-label" for="wsInlineIntent">Request / Kit</label>
+                <select id="wsInlineIntent" data-ws-field="intent" required>
+                  <option value="Book a Tasting (1 Crisp + 1 Bold, 500 ml each)">Book a Tasting (1 Crisp + 1 Bold, 500 ml each)</option>
+                  <option value="Request a Starter Kit (Available on request)">Request a Starter Kit (Available on request)</option>
+                  <option value="Monthly Standing-Order Restock (35-bottle box)">Monthly Standing-Order Restock (35-bottle box)</option>
+                  <option value="Menu Placement Kit + Bulk Order">Menu Placement Kit + Bulk Order</option>
+                </select>
+              </div>
+
+              <div class="ws-field-row">
+                <div class="ws-field">
+                  <label class="ws-field-label" for="wsInlineName">Name &amp; Role</label>
+                  <input id="wsInlineName" type="text" data-ws-field="name" placeholder="e.g., Kabir Mehta, Bar Manager" required />
+                </div>
+                <div class="ws-field">
+                  <label class="ws-field-label" for="wsInlineCity">City</label>
+                  <input id="wsInlineCity" type="text" data-ws-field="city" placeholder="e.g., Delhi, Mumbai, Dehradun" required />
+                </div>
+              </div>
+
+              <div class="ws-field">
+                <label class="ws-field-label" for="wsInlineVenue">Venue Name + Google Maps / IG link</label>
+                <input id="wsInlineVenue" type="text" data-ws-field="venue" placeholder="e.g., Café Foothills · @cafefoothills or Maps link" required />
+              </div>
+
+              <div class="ws-field-row">
+                <div class="ws-field">
+                  <label class="ws-field-label" for="wsInlineVenueType">Venue Type</label>
+                  <select id="wsInlineVenueType" data-ws-field="venueType" required>
+                    <option value="" disabled selected>Select Venue Type</option>
+                    <option value="Café / Breakfast / Catering">Café / Breakfast / Catering</option>
+                    <option value="Hotel / Lounge / Events">Hotel / Lounge / Events</option>
+                    <option value="Restaurant / Dining Room">Restaurant / Dining Room</option>
+                    <option value="Bar / Pub">Bar / Pub</option>
+                    <option value="Retail / Studio">Retail / Studio</option>
+                  </select>
+                </div>
+                <div class="ws-field">
+                  <label class="ws-field-label" for="wsInlineVolume">Est. Monthly Volume</label>
+                  <select id="wsInlineVolume" data-ws-field="volume" required>
+                    <option value="" disabled selected>Select Est. Monthly Volume</option>
+                    <option value="Trial First (Tasting Kit)">Trial First (Tasting Kit)</option>
+                    <option value="1 Box (35 bottles · ₹7,000 MOQ)">1 Box (35 bottles · ₹7,000 MOQ)</option>
+                    <option value="2–4 Boxes (70–140 bottles)">2–4 Boxes (70–140 bottles)</option>
+                    <option value="5+ Boxes (175+ bottles)">5+ Boxes (175+ bottles)</option>
+                  </select>
+                </div>
+              </div>
+
+              <label class="ws-checkbox-row">
+                <input type="checkbox" data-ws-field="menuKit" />
+                <span>Include Menu Placement Kit (table tents, back-bar shelf card &amp; pour specs)</span>
+              </label>
+
+              <button type="submit" class="pill-btn pill-btn-dark full-width">
+                <span>Send Trade Inquiry on WhatsApp</span>
+                <span class="pill-arrow" aria-hidden="true">↗</span>
+              </button>
+            </form>
+          </div>
+
+          <aside class="ws-contact-card reveal">
+            <span class="kicker kicker-light">● BREWED EARTH · GERGIN ●</span>
+            <h3>Trade Desk &amp; <em>Compliance</em></h3>
+            <dl class="ws-contact-list">
+              <div>
+                <dt>Trade Contact</dt>
+                <dd>Shriyukt · BREWED EARTH · GERGIN</dd>
+              </div>
+              <div>
+                <dt>WhatsApp / Phone</dt>
+                <dd><a href="tel:+919412047564">+91 94120 47564</a></dd>
+              </div>
+              <div>
+                <dt>Email</dt>
+                <dd><a href="mailto:gergin.beverages@gmail.com">gergin.beverages@gmail.com</a></dd>
+              </div>
+              <div>
+                <dt>Instagram</dt>
+                <dd><a href="https://instagram.com/drink.gergin" target="_blank" rel="noopener noreferrer">@drink.gergin ↗</a></dd>
+              </div>
+              <div>
+                <dt>Origin</dt>
+                <dd>Dehradun, Uttarakhand</dd>
+              </div>
+            </dl>
+
+            <div class="ws-compliance-box">
+              <p><strong>Sourcing:</strong> Kumaon ginger · Chakrata rosemary · Garhwal botanicals</p>
+              <p><strong>Ingredients:</strong> Water, sugar, ginger, botanical extracts, rosemary</p>
+              <p><strong>Compliance:</strong> FSSAI 22626030003085 · 22626030003716 · Brewed Earth</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Monumental Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-col footer-brand">
+          <p class="footer-tagline">Concentrated ginger &amp; botanical drink. Handcrafted in Dehradun, Uttarakhand.</p>
+          <div class="compliance-badges">
+            <span class="comp-badge"><span class="veg-dot-mini" aria-hidden="true"><span></span></span> 100% Vegetarian</span>
+            <span class="comp-badge">♻ Recycle Me</span>
+            <span class="comp-badge">Made in Uttarakhand</span>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Explore</h4>
+          <ul>
+            <li><a href="index.html">Homepage</a></li>
+            <li><a href="crisp.html">GERGIN Crisp (500 ml)</a></li>
+            <li><a href="bold.html">GERGIN Bold (500 ml)</a></li>
+            <li><a href="recipes.html">Recipes &amp; Ratios</a></li>
+            <li><a href="coming-soon.html">Coming Soon</a></li>
+            <li><a href="about.html">About Us &amp; Journey</a></li>
+            <li><a href="wholesale.html">Trade / Bulk</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Connect</h4>
+          <ul>
+            <li><a href="mailto:gergin.beverages@gmail.com">gergin.beverages@gmail.com</a></li>
+            <li><a href="tel:+919412047564">+91 94120 47564</a></li>
+            <li><a href="https://instagram.com/drink.gergin" target="_blank" rel="noopener noreferrer">Instagram @drink.gergin ↗</a></li>
+            <li><button class="footer-link-btn" id="footerWholesaleBtn">Trade &amp; Bar Partnerships</button></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Manufactured By</h4>
+          <p class="footer-legal">
+            <strong>Brewed Earth</strong><br/>
+            Dehradun, Uttarakhand, India<br/>
+            FSSAI Lic. No.: 22626030003085<br/>
+            22626030003716
+          </p>
+        </div>
+      </div>
+      <div class="footer-legal-strip">
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Conditions</a>
+        <a href="shipping.html">Shipping Policy</a>
+        <a href="refunds.html">Refunds &amp; Cancellations</a>
+      </div>
+      <div class="footer-wordmark-wrap" aria-hidden="true">
+        <span class="footer-big-wordmark">GERGIN</span>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 GERGIN · Brewed Earth. All rights reserved.</span>
+        <span>Store refrigerated · Shake well before use · Consume within 2 weeks of opening.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Shared Bag Drawer -->
+  <div class="drawer-backdrop" id="bagBackdrop" aria-hidden="true"></div>
+  <aside class="bag-drawer" id="bagDrawer" role="dialog" aria-modal="true" aria-label="Shopping bag" aria-hidden="true">
+    <div class="bag-header">
+      <div><h3>Your Bag</h3><span id="bagSubtitle">0 items</span></div>
+      <button class="icon-close" id="closeBagBtn" aria-label="Close bag">×</button>
+    </div>
+    <div class="shipping-meter">
+      <p id="shippingText">Add <strong>₹999</strong> more for free cold-chain shipping.</p>
+      <div class="shipping-track"><div class="shipping-fill" id="shippingFill"></div></div>
+    </div>
+    <div class="bag-items" id="bagItems">
+      <div class="bag-empty">
+        <p class="empty-title">Nothing in here yet.</p>
+        <p class="empty-sub">Add Crisp (1:2), Bold (1:1), or the Mixed 4-Pack.</p>
+      </div>
+    </div>
+    <div class="bag-footer" id="bagFooter" hidden>
+      <div class="bag-totals">
+        <div class="total-row"><span>Subtotal</span><strong id="bagSubtotal">₹0</strong></div>
+        <div class="total-row subtle"><span>Cold-chain shipping</span><span id="bagShipping">₹99</span></div>
+        <div class="total-row grand"><span>Total</span><strong id="bagTotal">₹0</strong></div>
+      </div>
+      <button class="pill-btn pill-btn-ember full-width" id="whatsappCheckoutBtn">
+        <span>Order via WhatsApp</span>
+        <span class="pill-arrow" aria-hidden="true">↗</span>
+      </button>
+      <p class="checkout-note">Sends your pre-filled order directly to +91 94120 47564.</p>
+    </div>
+  </aside>
+
+  <!-- Wholesale Modal -->
+  <div class="modal-backdrop" id="wholesaleModal" role="dialog" aria-modal="true" aria-label="HORECA Trade Qualification" aria-hidden="true">
+    <div class="modal-card">
+      <button class="icon-close modal-close" id="closeWholesaleBtn" aria-label="Close modal">×</button>
+      <span class="kicker">● BREWED EARTH TRADE · HORECA ●</span>
+      <h3>Stock GERGIN at your <em>venue.</em></h3>
+      <p class="modal-desc">Book a Tasting Kit (1 Crisp + 1 Bold, 500 ml each) or request a Starter Kit. Share your venue details to continue on WhatsApp.</p>
+      <form id="wholesaleForm" class="modal-form ws-qual-form">
+        <label class="ws-field-label" for="wsModalIntent">Request / Kit</label>
+        <select id="wsModalIntent" data-ws-field="intent" required>
+          <option value="Book a Tasting (1 Crisp + 1 Bold, 500 ml each)">Book a Tasting (1 Crisp + 1 Bold, 500 ml each)</option>
+          <option value="Request a Starter Kit (Available on request)">Request a Starter Kit (Available on request)</option>
+          <option value="Monthly Standing-Order Restock (35-bottle box)">Monthly Standing-Order Restock (35-bottle box)</option>
+          <option value="Menu Placement Kit + Bulk Order">Menu Placement Kit + Bulk Order</option>
+        </select>
+        <input type="text" data-ws-field="name" placeholder="Name &amp; Role (e.g., Kabir, Bar Manager)" required />
+        <input type="text" data-ws-field="venue" placeholder="Venue Name + Google Maps / IG link" required />
+        <select data-ws-field="venueType" required>
+          <option value="" disabled selected>Venue Type</option>
+          <option value="Café / Breakfast / Catering">Café / Breakfast / Catering</option>
+          <option value="Hotel / Lounge / Events">Hotel / Lounge / Events</option>
+          <option value="Restaurant / Dining Room">Restaurant / Dining Room</option>
+          <option value="Bar / Pub">Bar / Pub</option>
+          <option value="Retail / Studio">Retail / Studio</option>
+        </select>
+        <input type="text" data-ws-field="city" placeholder="City (e.g., Delhi, Mumbai, Dehradun)" required />
+        <select data-ws-field="volume" required>
+          <option value="" disabled selected>Est. Monthly Volume</option>
+          <option value="Trial First (Tasting Kit)">Trial First (Tasting Kit)</option>
+          <option value="1 Box (35 bottles · ₹7,000 MOQ)">1 Box (35 bottles · ₹7,000 MOQ)</option>
+          <option value="2–4 Boxes (70–140 bottles)">2–4 Boxes (70–140 bottles)</option>
+          <option value="5+ Boxes (175+ bottles)">5+ Boxes (175+ bottles)</option>
+        </select>
+        <label class="ws-checkbox-row">
+          <input type="checkbox" data-ws-field="menuKit" />
+          <span>Include Menu Placement Kit (table tents, back-bar shelf card &amp; pour specs)</span>
+        </label>
+        <button type="submit" class="pill-btn pill-btn-dark full-width">
+          <span>Continue on WhatsApp</span>
+          <span class="pill-arrow" aria-hidden="true">↗</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js?v=34"></script>
+</body>
+</html>
