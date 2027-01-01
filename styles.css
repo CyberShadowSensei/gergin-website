@@ -9716,8 +9716,11 @@ main p {
    to ~110px on the left with empty space beside it.
    ========================================================================== */
 .cs-mockup-stage {
-  width: 100%;
-  align-self: stretch;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 6px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 42%, #EFE5D4 0%, #DFD1BA 100%);
   box-sizing: border-box;
 }
 

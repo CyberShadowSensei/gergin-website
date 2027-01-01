@@ -347,19 +347,26 @@ async function handlePostVotes(request, env, ctx) {
   }
 
   const ipHash = await hashClientIp(request, env);
-  const insertRes = await env.DB
-    .prepare('INSERT OR IGNORE INTO votes (flavour_id, ip_hash) VALUES (?, ?)')
+  const delRes = await env.DB
+    .prepare('DELETE FROM votes WHERE flavour_id = ? AND ip_hash = ?')
     .bind(flavourId, ipHash)
     .run();
 
-  const inserted = (insertRes?.meta?.changes || 0) > 0;
-  if (inserted && env.SHEETS_WEBHOOK_URL) {
-    ctx.waitUntil(
-      forwardToSheets(env.SHEETS_WEBHOOK_URL, 'vote', {
-        flavour_id: flavourId,
-        ip_hash_prefix: ipHash.slice(0, 12),
-      })
-    );
+  const removed = (delRes?.meta?.changes || 0) > 0;
+  if (!removed) {
+    await env.DB
+      .prepare('INSERT OR IGNORE INTO votes (flavour_id, ip_hash) VALUES (?, ?)')
+      .bind(flavourId, ipHash)
+      .run();
+
+    if (env.SHEETS_WEBHOOK_URL) {
+      ctx.waitUntil(
+        forwardToSheets(env.SHEETS_WEBHOOK_URL, 'vote', {
+          flavour_id: flavourId,
+          ip_hash_prefix: ipHash.slice(0, 12),
+        })
+      );
+    }
   }
 
   const { counts, voted } = await fetchVoteSnapshot(env.DB, ipHash);
@@ -367,7 +374,8 @@ async function handlePostVotes(request, env, ctx) {
     {
       ok: true,
       flavour_id: flavourId,
-      alreadyVoted: !inserted,
+      action: removed ? 'removed' : 'added',
+      removed,
       counts,
       voted,
     },

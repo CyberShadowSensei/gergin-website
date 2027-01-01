@@ -1378,18 +1378,20 @@
         if (!id) return;
 
         if (onlineVotesHydrated) {
-          if (serverVoted.has(id) || btn.classList.contains('voted')) {
-            showToast('Already voted ✓');
-            return;
-          }
           if (btn.dataset.voting === '1') return;
 
           btn.dataset.voting = '1';
           btn.disabled = true;
 
-          // Optimistic UI update while awaiting server response
-          serverVoted.add(id);
-          serverCounts[id] = Number(serverCounts[id] ?? 0) + 1;
+          // Optimistic toggle while awaiting server response
+          const wasVoted = serverVoted.has(id);
+          if (wasVoted) {
+            serverVoted.delete(id);
+            serverCounts[id] = Math.max(0, Number(serverCounts[id] ?? 0) - 1);
+          } else {
+            serverVoted.add(id);
+            serverCounts[id] = Number(serverCounts[id] ?? 0) + 1;
+          }
           paintAllVotes();
 
           try {
@@ -1398,18 +1400,20 @@
               if (!res.ignored && res.counts && typeof res.counts === 'object') {
                 serverCounts = { ...res.counts };
                 serverVoted = new Set(Array.isArray(res.voted) ? res.voted : []);
-                localVotes[id] = true;
+                if (res.removed) delete localVotes[id];
+                else localVotes[id] = true;
                 saveLocalVotes();
                 paintAllVotes();
               }
-              showToast(res.alreadyVoted ? 'Already voted ✓' : 'Vote saved! Thanks for steering Drop 09.');
+              showToast(res.removed ? 'Vote removed' : 'Vote saved! Thanks for steering Drop 09.');
             } else {
               // Network or server error during click: fall back to offline localStorage mode
               onlineVotesHydrated = false;
-              localVotes[id] = true;
+              localVotes[id] = !wasVoted;
+              if (!localVotes[id]) delete localVotes[id];
               saveLocalVotes();
               paintAllVotes();
-              showToast('Vote saved! Thanks for steering Drop 09.');
+              showToast(localVotes[id] ? 'Vote saved! Thanks for steering Drop 09.' : 'Vote removed');
             }
           } finally {
             delete btn.dataset.voting;
@@ -1420,9 +1424,10 @@
 
         // Offline / static local preview toggle fallback
         localVotes[id] = !localVotes[id];
+        if (!localVotes[id]) delete localVotes[id];
         saveLocalVotes();
         paintAllVotes();
-        if (localVotes[id]) showToast('Vote saved! Thanks for steering Drop 09.');
+        showToast(localVotes[id] ? 'Vote saved! Thanks for steering Drop 09.' : 'Vote removed');
       });
     });
   }
