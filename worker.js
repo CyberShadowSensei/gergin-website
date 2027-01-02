@@ -366,6 +366,22 @@ async function handleApi(request, url, env, ctx) {
     });
   }
 
+  if (path === '/api/admin/votes') {
+    if (method === 'DELETE') return handleDeleteAdminVotes(request, url, env);
+    return jsonResponse({ ok: false, error: 'Method not allowed' }, 405, {
+      Allow: 'DELETE',
+      'X-Robots-Tag': 'noindex, nofollow',
+    });
+  }
+
+  if (path === '/api/admin/sync-votes') {
+    if (method === 'POST') return handleSyncAdminVotes(request, env);
+    return jsonResponse({ ok: false, error: 'Method not allowed' }, 405, {
+      Allow: 'POST',
+      'X-Robots-Tag': 'noindex, nofollow',
+    });
+  }
+
   return jsonResponse({ ok: false, error: 'Not found' }, 404);
 }
 
@@ -937,6 +953,73 @@ async function handlePatchAdminStatus(request, env, ctx) {
   );
 }
 
+async function handleDeleteAdminVotes(request, url, env) {
+  const adminHeaders = { 'X-Robots-Tag': 'noindex, nofollow' };
+  if (!env.ADMIN_TOKEN) {
+    return jsonResponse({ ok: false, error: 'ADMIN_TOKEN is not configured' }, 503, adminHeaders);
+  }
+  if (!(await isAdminAuthorized(request, env))) {
+    return jsonResponse({ ok: false, error: 'Unauthorized' }, 401, adminHeaders);
+  }
+  if (!env.DB) {
+    return jsonResponse({ ok: false, error: 'Database binding unavailable' }, 503, adminHeaders);
+  }
+
+  const all = url.searchParams.get('all') === '1';
+  const idParam = cleanString(url.searchParams.get('id'));
+  const flavour = cleanString(url.searchParams.get('flavour'));
+
+  let res;
+  if (all) {
+    res = await env.DB.prepare('DELETE FROM votes').run();
+  } else if (idParam) {
+    const id = Number(idParam);
+    if (!Number.isInteger(id) || id <= 0) {
+      return jsonResponse({ ok: false, error: 'id must be a positive integer' }, 400, adminHeaders);
+    }
+    res = await env.DB.prepare('DELETE FROM votes WHERE id = ?').bind(id).run();
+  } else if (flavour) {
+    if (!ALLOWED_FLAVOURS.includes(flavour)) {
+      return jsonResponse({ ok: false, error: 'Invalid flavour' }, 400, adminHeaders);
+    }
+    res = await env.DB.prepare('DELETE FROM votes WHERE flavour_id = ?').bind(flavour).run();
+  } else {
+    return jsonResponse({ ok: false, error: 'Specify id, flavour, or all=1' }, 400, adminHeaders);
+  }
+
+  return jsonResponse({ ok: true, deleted: Number(res?.meta?.changes || 0) }, 200, adminHeaders);
+}
+
+async function handleSyncAdminVotes(request, env) {
+  const adminHeaders = { 'X-Robots-Tag': 'noindex, nofollow' };
+  if (!env.ADMIN_TOKEN) {
+    return jsonResponse({ ok: false, error: 'ADMIN_TOKEN is not configured' }, 503, adminHeaders);
+  }
+  if (!(await isAdminAuthorized(request, env))) {
+    return jsonResponse({ ok: false, error: 'Unauthorized' }, 401, adminHeaders);
+  }
+  if (!env.DB) {
+    return jsonResponse({ ok: false, error: 'Database binding unavailable' }, 503, adminHeaders);
+  }
+  if (!env.SHEETS_WEBHOOK_URL) {
+    return jsonResponse({ ok: false, error: 'SHEETS_WEBHOOK_URL is not configured' }, 503, adminHeaders);
+  }
+
+  const rowsRes = await env.DB.prepare('SELECT id, flavour_id, ip_hash, created_at FROM votes ORDER BY id ASC').all();
+  const rows = rowsRes.results || [];
+  let synced = 0;
+  for (const row of rows) {
+    await forwardToSheets(env.SHEETS_WEBHOOK_URL, 'vote', {
+      flavour_id: row.flavour_id,
+      ip_hash_prefix: String(row.ip_hash || '').slice(0, 12),
+      created_at: row.created_at,
+    });
+    synced += 1;
+  }
+
+  return jsonResponse({ ok: true, synced }, 200, adminHeaders);
+}
+
 /* ---------- Admin Auth, Dashboard & CSV Export ---------- */
 
 function parseCookies(cookieHeader) {
@@ -1309,14 +1392,20 @@ async function renderAdminDashboard(db, url, extraHeaders = {}) {
       const isActive = key === activeTab;
       const isCrmTable = key === 'orders' || key === 'horeca_leads';
 
-      const headHtml = meta.columns.map((col) => `<th>${escapeHtml(col)}</th>`).join('');
+      const isVotesTable = key === 'votes';
+      const cols = isVotesTable ? [...meta.columns, 'actions'] : meta.columns;
+
+      const headHtml = cols.map((col) => `<th>${escapeHtml(col)}</th>`).join('');
       const bodyHtml =
         rows.length === 0
-          ? `<tr><td colspan="${meta.columns.length}" class="empty">No records yet.</td></tr>`
+          ? `<tr><td colspan="${cols.length}" class="empty">No records yet.</td></tr>`
           : rows
               .map((row) => {
-                const cells = meta.columns
+                const cells = cols
                   .map((col) => {
+                    if (isVotesTable && col === 'actions') {
+                      return `<td><button type="button" class="danger-btn vote-del-btn" data-id="${escapeHtml(row.id)}">Remove</button></td>`;
+                    }
                     if (col === 'created_at') {
                       return `<td class="ts-cell">${escapeHtml(formatIstTimestamp(row.created_at))}</td>`;
                     }
@@ -1343,13 +1432,20 @@ async function renderAdminDashboard(db, url, extraHeaders = {}) {
           ? '500 latest records shown (full CSV available)'
           : `${rows.length} record${rows.length === 1 ? '' : 's'}`;
 
+      const votesToolbarHtml = isVotesTable
+        ? `<button type="button" class="sync-btn" id="syncVotesBtn">Sync Votes to Sheets</button><button type="button" class="danger-btn" id="clearVotesBtn"${rows.length === 0 ? ' disabled' : ''}>Clear All Votes</button>`
+        : '';
+
       return `<section class="panel${isActive ? ' active' : ''}" data-panel="${escapeHtml(key)}" role="tabpanel"${isActive ? '' : ' hidden'}>
         <div class="panel-head">
           <div>
             <h2>${escapeHtml(meta.label)}</h2>
             <p class="count-note">${countLabel}</p>
           </div>
-          <a class="csv-btn" href="/admin/export?table=${encodeURIComponent(key)}">Download ${escapeHtml(meta.label)} .csv</a>
+          <div class="panel-actions">
+            ${votesToolbarHtml}
+            <a class="csv-btn" href="/admin/export?table=${encodeURIComponent(key)}">Download ${escapeHtml(meta.label)} .csv</a>
+          </div>
         </div>
         ${key === 'votes' ? voteSummaryHtml : ''}
         <div class="table-wrap">
@@ -1388,6 +1484,12 @@ async function renderAdminDashboard(db, url, extraHeaders = {}) {
     .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
     .panel-head h2 { margin: 0; font-size: 1.1rem; color: #4D0700; }
     .count-note { margin: 3px 0 0; font-size: 0.82rem; color: #5A5048; }
+    .panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .sync-btn { padding: 9px 15px; border-radius: 999px; border: 1px solid rgba(77,7,0,0.3); background: #FFFDF8; color: #4D0700; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+    .sync-btn:hover:not(:disabled) { background: rgba(77,7,0,0.08); }
+    .danger-btn { padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(138,17,17,0.35); background: rgba(138,17,17,0.07); color: #8A1111; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .danger-btn:hover:not(:disabled) { background: #8A1111; color: #fff; }
+    .sync-btn:disabled, .danger-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .csv-btn { display: inline-block; text-decoration: none; padding: 9px 16px; border-radius: 999px; background: #5C6B4C; color: #fff; font-size: 0.85rem; font-weight: 600; }
     .csv-btn:hover { background: #48563B; }
     .summary-strip { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
@@ -1542,6 +1644,60 @@ async function renderAdminDashboard(db, url, extraHeaders = {}) {
       document.addEventListener('click', function (e) {
         if (e.target && e.target.classList && e.target.classList.contains('crm-save-btn')) {
           saveCrmRow(e.target);
+          return;
+        }
+        if (e.target && e.target.classList && e.target.classList.contains('vote-del-btn')) {
+          var delBtn = e.target;
+          var voteId = delBtn.getAttribute('data-id');
+          if (!voteId) return;
+          delBtn.disabled = true;
+          fetch('/api/admin/votes?id=' + encodeURIComponent(voteId), {
+            method: 'DELETE',
+            credentials: 'same-origin',
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (d && d.ok) window.location.reload();
+              else delBtn.disabled = false;
+            })
+            .catch(function () { delBtn.disabled = false; });
+          return;
+        }
+        if (e.target && e.target.id === 'clearVotesBtn') {
+          if (!window.confirm('Clear ALL Drop 09 votes from D1? This cannot be undone.')) return;
+          e.target.disabled = true;
+          fetch('/api/admin/votes?all=1', {
+            method: 'DELETE',
+            credentials: 'same-origin',
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (d && d.ok) window.location.reload();
+              else e.target.disabled = false;
+            })
+            .catch(function () { e.target.disabled = false; });
+          return;
+        }
+        if (e.target && e.target.id === 'syncVotesBtn') {
+          var sBtn = e.target;
+          sBtn.disabled = true;
+          sBtn.textContent = 'Syncing...';
+          fetch('/api/admin/sync-votes', {
+            method: 'POST',
+            credentials: 'same-origin',
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              sBtn.textContent = (d && d.ok) ? ('Synced ' + d.synced + ' \u2713') : 'Sync failed';
+              window.setTimeout(function () {
+                sBtn.textContent = 'Sync Votes to Sheets';
+                sBtn.disabled = false;
+              }, 2500);
+            })
+            .catch(function () {
+              sBtn.textContent = 'Sync error';
+              sBtn.disabled = false;
+            });
         }
       });
 
