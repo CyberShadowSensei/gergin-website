@@ -37,9 +37,12 @@ CREATE TABLE IF NOT EXISTS horeca_leads (
   city TEXT NOT NULL,
   volume TEXT NOT NULL,
   action TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Worked', 'Cancelled', 'Fallen Through')),
+  notes TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_horeca_created ON horeca_leads(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_horeca_status ON horeca_leads(status);
 
 -- Bag checkout & quick order logs
 CREATE TABLE IF NOT EXISTS orders (
@@ -49,7 +52,27 @@ CREATE TABLE IF NOT EXISTS orders (
   subtotal INTEGER NOT NULL,
   shipping INTEGER NOT NULL,
   total INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Worked', 'Cancelled', 'Fallen Through')),
+  notes TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_ref ON orders(ref_code);
 CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+
+-- Anonymous session & CTA event tracking (batched on pagehide)
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id TEXT NOT NULL,
+  event_type TEXT NOT NULL DEFAULT 'session_batch',
+  page TEXT NOT NULL,
+  time_on_page_sec INTEGER NOT NULL DEFAULT 0,
+  referrer TEXT NOT NULL DEFAULT '',
+  device TEXT NOT NULL DEFAULT 'unknown',
+  cta TEXT NOT NULL DEFAULT '',
+  details_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_events_created ON events(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_events_session ON events(session_id);
+CREATE INDEX IF NOT EXISTS idx_events_page ON events(page);

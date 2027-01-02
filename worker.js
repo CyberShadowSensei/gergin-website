@@ -1,9 +1,22 @@
 const MAX_BODY_BYTES = 32768; // 32 KB
 const ALLOWED_FLAVOURS = ['nimbu', 'turmeric', 'kokum', 'hibiscus', 'kairi'];
+const ALLOWED_STATUSES = ['Pending', 'Worked', 'Cancelled', 'Fallen Through'];
+const ALLOWED_DEVICES = ['mobile', 'tablet', 'desktop', 'unknown'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SOURCE_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+const SESSION_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 const REF_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 unambiguous chars
 const SHEETS_TIMEOUT_MS = 5000;
+const IST_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Kolkata',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
 
 const ADMIN_TABLES = {
   votes: {
@@ -23,13 +36,19 @@ const ADMIN_TABLES = {
   },
   horeca_leads: {
     label: 'HORECA Leads',
-    columns: ['id', 'name_role', 'venue', 'maps_ig', 'venue_type', 'city', 'volume', 'action', 'created_at'],
-    sql: 'SELECT id, name_role, venue, maps_ig, venue_type, city, volume, action, created_at FROM horeca_leads ORDER BY id DESC',
+    columns: ['id', 'name_role', 'venue', 'maps_ig', 'venue_type', 'city', 'volume', 'action', 'status', 'notes', 'created_at'],
+    sql: 'SELECT id, name_role, venue, maps_ig, venue_type, city, volume, action, status, notes, created_at FROM horeca_leads ORDER BY id DESC',
   },
   orders: {
     label: 'Orders',
-    columns: ['id', 'ref_code', 'items_json', 'subtotal', 'shipping', 'total', 'created_at'],
-    sql: 'SELECT id, ref_code, items_json, subtotal, shipping, total, created_at FROM orders ORDER BY id DESC',
+    columns: ['id', 'ref_code', 'items_json', 'subtotal', 'shipping', 'total', 'status', 'notes', 'created_at'],
+    sql: 'SELECT id, ref_code, items_json, subtotal, shipping, total, status, notes, created_at FROM orders ORDER BY id DESC',
+  },
+  events: {
+    label: 'Analytics',
+    columns: ['id', 'session_id', 'page', 'time_on_page_sec', 'referrer', 'device', 'cta', 'details_json', 'created_at'],
+    sql: 'SELECT id, session_id, page, time_on_page_sec, referrer, device, cta, details_json, created_at FROM events ORDER BY id DESC',
+    displaySql: 'SELECT id, session_id, page, time_on_page_sec, referrer, device, cta, details_json, created_at FROM events ORDER BY id DESC LIMIT 500',
   },
 };
 
@@ -56,41 +75,82 @@ export default {
 
 /* ---------- Response Helpers ---------- */
 
+function buildHeaders(baseHeaders, extraHeaders = {}) {
+  const headers = new Headers(baseHeaders);
+  for (const [key, value] of Object.entries(extraHeaders)) {
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        headers.append(key, item);
+      }
+    } else if (value !== undefined && value !== null) {
+      headers.set(key, String(value));
+    }
+  }
+  return headers;
+}
+
 function jsonResponse(payload, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(payload), {
     status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      ...extraHeaders,
-    },
+    headers: buildHeaders(
+      {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
+      extraHeaders
+    ),
   });
 }
 
 function htmlResponse(html, status = 200, extraHeaders = {}) {
   return new Response(html, {
     status,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'X-Robots-Tag': 'noindex, nofollow',
-      ...extraHeaders,
-    },
+    headers: buildHeaders(
+      {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Robots-Tag': 'noindex, nofollow',
+      },
+      extraHeaders
+    ),
   });
 }
 
 function redirectResponse(location, status = 303, extraHeaders = {}) {
   return new Response(null, {
     status,
-    headers: {
-      Location: location,
-      'Cache-Control': 'no-store',
-      'X-Robots-Tag': 'noindex, nofollow',
-      ...extraHeaders,
-    },
+    headers: buildHeaders(
+      {
+        Location: location,
+        'Cache-Control': 'no-store',
+        'X-Robots-Tag': 'noindex, nofollow',
+      },
+      extraHeaders
+    ),
   });
+}
+
+function formatIstTimestamp(raw) {
+  if (raw === null || raw === undefined) return '';
+  const str = String(raw).trim();
+  if (!str) return '';
+  const isoCandidate = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(str)
+    ? `${str.replace(' ', 'T')}Z`
+    : str;
+  const date = new Date(isoCandidate);
+  if (Number.isNaN(date.getTime())) {
+    return str;
+  }
+  const parts = {};
+  for (const part of IST_FORMATTER.formatToParts(date)) {
+    if (part.type !== 'literal') {
+      parts[part.type] = part.value;
+    }
+  }
+  const hour = parts.hour === '24' ? '00' : parts.hour;
+  return `${parts.year}-${parts.month}-${parts.day} ${hour}:${parts.minute}:${parts.second} IST`;
 }
 
 /* ---------- Request Body & Validation Helpers ---------- */
@@ -291,6 +351,19 @@ async function handleApi(request, url, env, ctx) {
   if (path === '/api/order') {
     if (method === 'POST') return handlePostOrder(request, env, ctx);
     return jsonResponse({ ok: false, error: 'Method not allowed' }, 405, { Allow: 'POST' });
+  }
+
+  if (path === '/api/track') {
+    if (method === 'POST') return handlePostTrack(request, env, ctx);
+    return jsonResponse({ ok: false, error: 'Method not allowed' }, 405, { Allow: 'POST' });
+  }
+
+  if (path === '/api/admin/status') {
+    if (method === 'PATCH') return handlePatchAdminStatus(request, env, ctx);
+    return jsonResponse({ ok: false, error: 'Method not allowed' }, 405, {
+      Allow: 'PATCH',
+      'X-Robots-Tag': 'noindex, nofollow',
+    });
   }
 
   return jsonResponse({ ok: false, error: 'Not found' }, 404);
@@ -542,6 +615,8 @@ async function handlePostHoreca(request, env, ctx) {
         city,
         volume,
         action,
+        status: 'Pending',
+        notes: '',
         created_at: createdAt,
       })
     );
@@ -641,6 +716,8 @@ async function handlePostOrder(request, env, ctx) {
         subtotal,
         shipping,
         total,
+        status: 'Pending',
+        notes: '',
         created_at: createdAt,
       })
     );
@@ -656,6 +733,207 @@ async function handlePostOrder(request, env, ctx) {
       total,
     },
     201
+  );
+}
+
+async function handlePostTrack(request, env, ctx) {
+  const parsed = await readJsonBody(request);
+  if (parsed.errorResponse) return parsed.errorResponse;
+  const body = parsed.data;
+
+  const sessionId = typeof body.session_id === 'string' ? body.session_id.trim() : '';
+  if (!SESSION_ID_RE.test(sessionId)) {
+    return jsonResponse({ ok: false, error: 'Valid session_id is required' }, 400);
+  }
+
+  const page = cleanString(body.page);
+  if (!isValidLength(page, 1, 200)) {
+    return jsonResponse({ ok: false, error: 'page must be between 1 and 200 characters' }, 400);
+  }
+
+  const rawTime =
+    body.time_on_page_sec === undefined || body.time_on_page_sec === null
+      ? 0
+      : Number(body.time_on_page_sec);
+  const timeOnPageSec = Number.isFinite(rawTime)
+    ? Math.min(86400, Math.max(0, Math.round(rawTime)))
+    : 0;
+
+  const referrer = cleanString(body.referrer).slice(0, 300);
+  const rawDevice = cleanString(body.device).toLowerCase();
+  const device = ALLOWED_DEVICES.includes(rawDevice) ? rawDevice : 'unknown';
+
+  const rawEvents = Array.isArray(body.events) ? body.events.slice(0, 50) : [];
+  const normalizedEvents = [];
+  const uniqueCtas = [];
+  const seenCtas = new Set();
+
+  for (const ev of rawEvents) {
+    if (!ev || typeof ev !== 'object' || Array.isArray(ev)) {
+      continue;
+    }
+    const cta = cleanString(ev.cta).slice(0, 80);
+    if (!cta) {
+      continue;
+    }
+    const label = cleanString(ev.label).slice(0, 160);
+    const tsNum = ev.ts === undefined || ev.ts === null ? NaN : Number(ev.ts);
+    const ts = Number.isFinite(tsNum) ? Math.round(tsNum) : null;
+
+    normalizedEvents.push({ cta, label, ts });
+    if (!seenCtas.has(cta)) {
+      seenCtas.add(cta);
+      uniqueCtas.push(cta);
+    }
+  }
+
+  const ctaSummary = uniqueCtas.join(', ').slice(0, 300);
+  const detailsJson = JSON.stringify({
+    event_count: normalizedEvents.length,
+    events: normalizedEvents,
+  });
+
+  if (!env.DB) {
+    return jsonResponse({ ok: false, error: 'Database binding unavailable' }, 503);
+  }
+
+  const insertRes = await env.DB
+    .prepare(
+      'INSERT INTO events (session_id, event_type, page, time_on_page_sec, referrer, device, cta, details_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    )
+    .bind(sessionId, 'session_batch', page, timeOnPageSec, referrer, device, ctaSummary, detailsJson)
+    .run();
+
+  const id = insertRes?.meta?.last_row_id ?? null;
+  const createdAt = new Date().toISOString();
+
+  if (env.SHEETS_WEBHOOK_URL) {
+    ctx.waitUntil(
+      forwardToSheets(env.SHEETS_WEBHOOK_URL, 'analytics', {
+        id,
+        session_id: sessionId,
+        event_type: 'session_batch',
+        page,
+        time_on_page_sec: timeOnPageSec,
+        referrer,
+        device,
+        cta: ctaSummary,
+        events: normalizedEvents,
+        created_at: createdAt,
+      })
+    );
+  }
+
+  return jsonResponse({ ok: true, id }, 201);
+}
+
+async function handlePatchAdminStatus(request, env, ctx) {
+  const adminHeaders = { 'X-Robots-Tag': 'noindex, nofollow' };
+  if (!env.ADMIN_TOKEN) {
+    return jsonResponse({ ok: false, error: 'ADMIN_TOKEN is not configured' }, 503, adminHeaders);
+  }
+  const authed = await isAdminAuthorized(request, env);
+  if (!authed) {
+    return jsonResponse({ ok: false, error: 'Unauthorized' }, 401, adminHeaders);
+  }
+  if (!env.DB) {
+    return jsonResponse({ ok: false, error: 'Database binding unavailable' }, 503, adminHeaders);
+  }
+
+  const parsed = await readJsonBody(request);
+  if (parsed.errorResponse) {
+    return new Response(parsed.errorResponse.body, {
+      status: parsed.errorResponse.status,
+      headers: buildHeaders(parsed.errorResponse.headers, adminHeaders),
+    });
+  }
+  const body = parsed.data;
+
+  const table = body.table;
+  if (table !== 'orders' && table !== 'horeca_leads') {
+    return jsonResponse({ ok: false, error: 'table must be orders or horeca_leads' }, 400, adminHeaders);
+  }
+
+  const id = body.id;
+  if (!Number.isInteger(id) || id <= 0) {
+    return jsonResponse({ ok: false, error: 'id must be a positive integer' }, 400, adminHeaders);
+  }
+
+  const hasStatus = body.status !== undefined;
+  const hasNotes = body.notes !== undefined;
+  if (!hasStatus && !hasNotes) {
+    return jsonResponse({ ok: false, error: 'status or notes is required' }, 400, adminHeaders);
+  }
+
+  let statusInput;
+  if (hasStatus) {
+    if (typeof body.status !== 'string') {
+      return jsonResponse({ ok: false, error: 'status must be a string' }, 400, adminHeaders);
+    }
+    statusInput = cleanString(body.status);
+    if (!ALLOWED_STATUSES.includes(statusInput)) {
+      return jsonResponse({ ok: false, error: 'Invalid status value' }, 400, adminHeaders);
+    }
+  }
+
+  let notesInput;
+  if (hasNotes) {
+    if (typeof body.notes !== 'string') {
+      return jsonResponse({ ok: false, error: 'notes must be a string' }, 400, adminHeaders);
+    }
+    notesInput = cleanString(body.notes);
+    if (notesInput.length > 2000) {
+      return jsonResponse({ ok: false, error: 'notes must be 2000 characters or fewer' }, 400, adminHeaders);
+    }
+  }
+
+  const selectSql =
+    table === 'orders'
+      ? 'SELECT id, ref_code, status, notes FROM orders WHERE id = ?'
+      : 'SELECT id, venue, name_role, status, notes FROM horeca_leads WHERE id = ?';
+
+  const existing = await env.DB.prepare(selectSql).bind(id).first();
+  if (!existing) {
+    return jsonResponse({ ok: false, error: 'Record not found' }, 404, adminHeaders);
+  }
+
+  const nextStatus = hasStatus ? statusInput : existing.status;
+  const nextNotes = hasNotes ? notesInput : existing.notes;
+
+  const updateSql =
+    table === 'orders'
+      ? 'UPDATE orders SET status = ?, notes = ? WHERE id = ?'
+      : 'UPDATE horeca_leads SET status = ?, notes = ? WHERE id = ?';
+
+  await env.DB.prepare(updateSql).bind(nextStatus, nextNotes, id).run();
+
+  if (env.SHEETS_WEBHOOK_URL) {
+    const webhookData = {
+      table,
+      id,
+      status: nextStatus,
+      notes: nextNotes,
+      updated_at: new Date().toISOString(),
+    };
+    if (table === 'orders') {
+      webhookData.ref_code = existing.ref_code;
+    } else {
+      webhookData.venue = existing.venue;
+      webhookData.name_role = existing.name_role;
+    }
+    ctx.waitUntil(forwardToSheets(env.SHEETS_WEBHOOK_URL, 'status_update', webhookData));
+  }
+
+  return jsonResponse(
+    {
+      ok: true,
+      table,
+      id,
+      status: nextStatus,
+      notes: nextNotes,
+    },
+    200,
+    adminHeaders
   );
 }
 
@@ -698,13 +976,13 @@ async function isAdminAuthorized(request, env) {
   return timingSafeTokenEqual(provided, env.ADMIN_TOKEN || '');
 }
 
-function buildAdminCookie(token, requestUrl, maxAgeSeconds) {
+function buildAdminCookie(token, requestUrl, maxAgeSeconds, path = '/') {
   const isHttps = new URL(requestUrl).protocol === 'https:';
   const parts = [
     `gergin_admin=${encodeURIComponent(token)}`,
     'HttpOnly',
     'SameSite=Strict',
-    'Path=/admin',
+    `Path=${path}`,
     `Max-Age=${maxAgeSeconds}`,
   ];
   if (isHttps) {
@@ -737,7 +1015,15 @@ async function handleAdmin(request, url, env) {
     if (!env.DB) {
       return htmlResponse(renderAdminStatusPage('Database Unavailable', 'D1 database binding DB is unavailable.'), 503);
     }
-    return renderAdminDashboard(env.DB, url);
+    const cookies = parseCookies(request.headers.get('Cookie'));
+    const authViaCookie =
+      !request.headers.get('Authorization') &&
+      !request.headers.get('X-Admin-Token') &&
+      Boolean(cookies.gergin_admin);
+    const extraHeaders = authViaCookie
+      ? { 'Set-Cookie': buildAdminCookie(env.ADMIN_TOKEN, request.url, 86400, '/') }
+      : {};
+    return renderAdminDashboard(env.DB, url, extraHeaders);
   }
 
   if (path === '/admin/login') {
@@ -755,7 +1041,10 @@ async function handleAdmin(request, url, env) {
   if (path === '/admin/logout') {
     if (method === 'POST') {
       return redirectResponse('/admin', 303, {
-        'Set-Cookie': buildAdminCookie('', request.url, 0),
+        'Set-Cookie': [
+          buildAdminCookie('', request.url, 0, '/'),
+          buildAdminCookie('', request.url, 0, '/admin'),
+        ],
       });
     }
     return htmlResponse(renderAdminStatusPage('Method Not Allowed', 'Use POST for /admin/logout.'), 405, {
@@ -878,7 +1167,10 @@ async function handleAdminExport(url, env) {
   }
 
   const queryRes = await env.DB.prepare(tableMeta.sql).all();
-  const rows = queryRes.results || [];
+  const rows = (queryRes.results || []).map((row) => ({
+    ...row,
+    created_at: formatIstTimestamp(row.created_at),
+  }));
   const bytes = buildCsvBytes(tableMeta.columns, rows);
   const dateStamp = new Date().toISOString().slice(0, 10);
   const filename = `gergin-${tableKey}-${dateStamp}.csv`;
@@ -973,14 +1265,14 @@ function renderLoginPage(errorMessage) {
 </html>`;
 }
 
-async function renderAdminDashboard(db, url) {
+async function renderAdminDashboard(db, url, extraHeaders = {}) {
   const tableKeys = Object.keys(ADMIN_TABLES);
   const requestedTab = cleanString(url.searchParams.get('tab'));
   const activeTab = tableKeys.includes(requestedTab) ? requestedTab : 'votes';
 
   const [voteSummaryRes, ...tableResults] = await Promise.all([
     db.prepare('SELECT flavour_id, COUNT(*) AS cnt FROM votes GROUP BY flavour_id ORDER BY cnt DESC').all(),
-    ...tableKeys.map((key) => db.prepare(ADMIN_TABLES[key].sql).all()),
+    ...tableKeys.map((key) => db.prepare(ADMIN_TABLES[key].displaySql || ADMIN_TABLES[key].sql).all()),
   ]);
 
   const dataByTable = {};
@@ -1015,6 +1307,7 @@ async function renderAdminDashboard(db, url) {
       const meta = ADMIN_TABLES[key];
       const rows = dataByTable[key];
       const isActive = key === activeTab;
+      const isCrmTable = key === 'orders' || key === 'horeca_leads';
 
       const headHtml = meta.columns.map((col) => `<th>${escapeHtml(col)}</th>`).join('');
       const bodyHtml =
@@ -1022,16 +1315,39 @@ async function renderAdminDashboard(db, url) {
           ? `<tr><td colspan="${meta.columns.length}" class="empty">No records yet.</td></tr>`
           : rows
               .map((row) => {
-                const cells = meta.columns.map((col) => `<td>${escapeHtml(row[col])}</td>`).join('');
+                const cells = meta.columns
+                  .map((col) => {
+                    if (col === 'created_at') {
+                      return `<td class="ts-cell">${escapeHtml(formatIstTimestamp(row.created_at))}</td>`;
+                    }
+                    if (isCrmTable && col === 'status') {
+                      const currentStatus = ALLOWED_STATUSES.includes(row.status) ? row.status : 'Pending';
+                      const optionsHtml = ALLOWED_STATUSES.map(
+                        (st) =>
+                          `<option value="${escapeHtml(st)}"${st === currentStatus ? ' selected' : ''}>${escapeHtml(st)}</option>`
+                      ).join('');
+                      return `<td><select class="crm-status" data-table="${escapeHtml(key)}" data-id="${escapeHtml(row.id)}" aria-label="Status for ${escapeHtml(key)} #${escapeHtml(row.id)}">${optionsHtml}</select></td>`;
+                    }
+                    if (isCrmTable && col === 'notes') {
+                      return `<td><div class="crm-notes-wrap"><input type="text" class="crm-notes" data-table="${escapeHtml(key)}" data-id="${escapeHtml(row.id)}" maxlength="2000" value="${escapeHtml(row.notes || '')}" placeholder="Add note..." aria-label="Notes for ${escapeHtml(key)} #${escapeHtml(row.id)}"><button type="button" class="crm-save-btn" data-table="${escapeHtml(key)}" data-id="${escapeHtml(row.id)}">Save</button><span class="crm-feedback" aria-live="polite"></span></div></td>`;
+                    }
+                    return `<td>${escapeHtml(row[col])}</td>`;
+                  })
+                  .join('');
                 return `<tr>${cells}</tr>`;
               })
               .join('');
+
+      const countLabel =
+        key === 'events' && rows.length === 500
+          ? '500 latest records shown (full CSV available)'
+          : `${rows.length} record${rows.length === 1 ? '' : 's'}`;
 
       return `<section class="panel${isActive ? ' active' : ''}" data-panel="${escapeHtml(key)}" role="tabpanel"${isActive ? '' : ' hidden'}>
         <div class="panel-head">
           <div>
             <h2>${escapeHtml(meta.label)}</h2>
-            <p class="count-note">${rows.length} record${rows.length === 1 ? '' : 's'}</p>
+            <p class="count-note">${countLabel}</p>
           </div>
           <a class="csv-btn" href="/admin/export?table=${encodeURIComponent(key)}">Download ${escapeHtml(meta.label)} .csv</a>
         </div>
@@ -1062,7 +1378,7 @@ async function renderAdminDashboard(db, url) {
     .brand span { font-size: 0.82rem; color: #5C6B4C; font-weight: 600; }
     .logout-btn { padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(77,7,0,0.3); background: transparent; color: #4D0700; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
     .logout-btn:hover { background: rgba(77,7,0,0.08); }
-    main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 48px; }
+    main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 48px; }
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
     .tab-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: 999px; border: 1px solid rgba(77,7,0,0.2); background: #FFFDF8; color: #360500; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
     .tab-btn.active { background: #4D0700; border-color: #4D0700; color: #F8F2E7; }
@@ -1082,8 +1398,18 @@ async function renderAdminDashboard(db, url) {
     th, td { padding: 10px 12px; border-bottom: 1px solid rgba(77,7,0,0.08); vertical-align: top; }
     th { background: #F3EAD9; color: #360500; font-weight: 700; white-space: nowrap; }
     td { max-width: 360px; word-break: break-word; }
+    td.ts-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
     tr:last-child td { border-bottom: 0; }
     .empty { text-align: center; color: #6B6159; padding: 24px; }
+    .crm-status { padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(77,7,0,0.25); background: #fff; color: #1D1815; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+    .crm-status:focus, .crm-notes:focus { outline: 2px solid #5C6B4C; border-color: #5C6B4C; }
+    .crm-notes-wrap { display: flex; align-items: center; gap: 6px; min-width: 240px; }
+    .crm-notes { flex: 1 1 auto; min-width: 140px; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(77,7,0,0.22); background: #fff; color: #1D1815; font-size: 0.82rem; }
+    .crm-save-btn { padding: 5px 10px; border-radius: 999px; border: 0; background: #4D0700; color: #F8F2E7; font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .crm-save-btn:hover { background: #360500; }
+    .crm-save-btn:disabled { opacity: 0.55; cursor: wait; }
+    .crm-feedback { font-size: 0.76rem; color: #5C6B4C; font-weight: 600; white-space: nowrap; }
+    .crm-feedback.is-error { color: #8A1111; }
     @media (max-width: 640px) {
       header, main { padding-left: 14px; padding-right: 14px; }
       .panel { padding: 14px; }
@@ -1131,10 +1457,104 @@ async function renderAdminDashboard(db, url) {
           }
         });
       });
+
+      function saveCrmRow(triggerEl) {
+        var rowEl = triggerEl.closest('tr');
+        if (!rowEl) return;
+        var table = triggerEl.getAttribute('data-table');
+        var id = Number(triggerEl.getAttribute('data-id'));
+        var statusEl = rowEl.querySelector('.crm-status');
+        var notesEl = rowEl.querySelector('.crm-notes');
+        var saveBtn = rowEl.querySelector('.crm-save-btn');
+        var feedbackEl = rowEl.querySelector('.crm-feedback');
+        if (!statusEl || !notesEl || !table || !id) return;
+
+        if (saveBtn) saveBtn.disabled = true;
+        if (feedbackEl) {
+          feedbackEl.classList.remove('is-error');
+          feedbackEl.textContent = 'Saving...';
+        }
+
+        fetch('/api/admin/status', {
+          method: 'PATCH',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            table: table,
+            id: id,
+            status: statusEl.value,
+            notes: notesEl.value,
+          }),
+        })
+          .then(function (res) {
+            if (res.status === 401) {
+              if (feedbackEl) {
+                feedbackEl.classList.add('is-error');
+                feedbackEl.textContent = 'Session expired';
+              }
+              if (window.confirm('Your admin session has expired. Reload to sign in again?')) {
+                window.location.reload();
+              }
+              return null;
+            }
+            return res.json().then(function (data) {
+              return { ok: res.ok, data: data };
+            });
+          })
+          .then(function (result) {
+            if (!result) return;
+            if (!result.ok || !result.data || !result.data.ok) {
+              if (feedbackEl) {
+                feedbackEl.classList.add('is-error');
+                feedbackEl.textContent = (result.data && result.data.error) ? result.data.error : 'Save failed';
+              }
+              return;
+            }
+            if (typeof result.data.status === 'string') statusEl.value = result.data.status;
+            if (typeof result.data.notes === 'string') notesEl.value = result.data.notes;
+            if (feedbackEl) {
+              feedbackEl.classList.remove('is-error');
+              feedbackEl.textContent = 'Saved \\u2713';
+              window.setTimeout(function () {
+                if (feedbackEl.textContent === 'Saved \\u2713') {
+                  feedbackEl.textContent = '';
+                }
+              }, 2500);
+            }
+          })
+          .catch(function () {
+            if (feedbackEl) {
+              feedbackEl.classList.add('is-error');
+              feedbackEl.textContent = 'Network error';
+            }
+          })
+          .finally(function () {
+            if (saveBtn) saveBtn.disabled = false;
+          });
+      }
+
+      document.addEventListener('change', function (e) {
+        if (e.target && e.target.classList && e.target.classList.contains('crm-status')) {
+          saveCrmRow(e.target);
+        }
+      });
+
+      document.addEventListener('click', function (e) {
+        if (e.target && e.target.classList && e.target.classList.contains('crm-save-btn')) {
+          saveCrmRow(e.target);
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('crm-notes')) {
+          e.preventDefault();
+          saveCrmRow(e.target);
+        }
+      });
     })();
   </script>
 </body>
 </html>`;
 
-  return htmlResponse(html, 200);
+  return htmlResponse(html, 200, extraHeaders);
 }

@@ -2530,4 +2530,172 @@
     );
     updateScaler();
   }
+
+  /* ==========================================================================
+     ANONYMOUS SESSION & CTA EVENT TRACKING (/api/track)
+     Zero PII: stores only a random session ID in sessionStorage.
+     ========================================================================== */
+  (() => {
+    const SID_KEY = 'gergin_sid_v1';
+    const SID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
+    const MAX_TRACK_EVENTS = 50;
+
+    function generateSessionId() {
+      if (typeof crypto !== 'undefined') {
+        if (typeof crypto.randomUUID === 'function') {
+          return crypto.randomUUID();
+        }
+        if (typeof crypto.getRandomValues === 'function') {
+          const bytes = new Uint8Array(16);
+          crypto.getRandomValues(bytes);
+          return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+        }
+      }
+      let hex = '';
+      for (let i = 0; i < 32; i++) {
+        hex += Math.floor(Math.random() * 16).toString(16);
+      }
+      return hex;
+    }
+
+    let memorySid = '';
+    function getSessionId() {
+      try {
+        const existing = sessionStorage.getItem(SID_KEY);
+        if (existing && SID_RE.test(existing)) return existing;
+        const fresh = generateSessionId();
+        sessionStorage.setItem(SID_KEY, fresh);
+        return fresh;
+      } catch {
+        if (!memorySid) memorySid = generateSessionId();
+        return memorySid;
+      }
+    }
+
+    function getDeviceType() {
+      const w = window.innerWidth || document.documentElement?.clientWidth || 0;
+      if (w < 768) return 'mobile';
+      if (w <= 1024) return 'tablet';
+      return 'desktop';
+    }
+
+    const CTA_RULES = [
+      {
+        cta: 'Add to Bag',
+        selector: '.add-to-bag-btn, .add-bundle-btn, #pdpAddBtn, #quizAddBtn',
+      },
+      {
+        cta: 'WhatsApp Checkout',
+        selector: '#whatsappCheckoutBtn, #pdpWaBtn',
+      },
+      {
+        cta: 'Wholesale',
+        selector: '#openWholesaleBtn, #footerWholesaleBtn, #mobileWholesaleBtn, #aboutTradeBtn, [data-ws-intent], .ws-qual-form button[type="submit"], a[href*="wholesale"]',
+      },
+      {
+        cta: 'Upvote',
+        selector: '.vote-btn',
+      },
+    ];
+
+    function extractCtaLabel(el) {
+      const attr =
+        el.getAttribute('data-id') ||
+        el.getAttribute('data-vote') ||
+        el.getAttribute('data-ws-intent') ||
+        el.getAttribute('data-name') ||
+        '';
+      if (attr.trim()) return attr.trim().slice(0, 80);
+      return (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    }
+
+    let pageStartMs = Date.now();
+    let trackQueue = [];
+    let hasFlushedCurrentWindow = false;
+
+    // Initialize session ID on load
+    getSessionId();
+
+    document.addEventListener('click', (e) => {
+      const target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+      for (let i = 0; i < CTA_RULES.length; i++) {
+        const rule = CTA_RULES[i];
+        const matched = target.closest(rule.selector);
+        if (matched) {
+          if (trackQueue.length < MAX_TRACK_EVENTS) {
+            trackQueue.push({
+              cta: rule.cta,
+              label: extractCtaLabel(matched),
+              ts: Date.now(),
+            });
+          }
+          hasFlushedCurrentWindow = false;
+          break;
+        }
+      }
+    });
+
+    function sendTrackBatch() {
+      const elapsedSec = Math.max(0, Math.min(86400, Math.round((Date.now() - pageStartMs) / 1000)));
+      const payload = {
+        session_id: getSessionId(),
+        page: (window.location.pathname || '/').slice(0, 200),
+        time_on_page_sec: elapsedSec,
+        referrer: document.referrer ? document.referrer.slice(0, 300) : '',
+        device: getDeviceType(),
+        events: trackQueue.slice(0, MAX_TRACK_EVENTS),
+      };
+      const body = JSON.stringify(payload);
+      let sent = false;
+      if (typeof navigator.sendBeacon === 'function') {
+        try {
+          sent = navigator.sendBeacon('/api/track', new Blob([body], { type: 'application/json' }));
+        } catch {
+          sent = false;
+        }
+      }
+      if (!sent) {
+        try {
+          fetch('/api/track', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body,
+            keepalive: true,
+          }).catch(() => {});
+        } catch {
+          // ignore transport errors silently
+        }
+      }
+    }
+
+    function flushCurrentWindow() {
+      if (hasFlushedCurrentWindow) return;
+      sendTrackBatch();
+      trackQueue = [];
+      hasFlushedCurrentWindow = true;
+    }
+
+    window.addEventListener('pagehide', () => {
+      flushCurrentWindow();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        flushCurrentWindow();
+      } else if (document.visibilityState === 'visible') {
+        pageStartMs = Date.now();
+        trackQueue = [];
+        hasFlushedCurrentWindow = true;
+      }
+    });
+
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) {
+        pageStartMs = Date.now();
+        trackQueue = [];
+        hasFlushedCurrentWindow = false;
+      }
+    });
+  })();
 })();

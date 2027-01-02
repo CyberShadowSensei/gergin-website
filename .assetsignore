@@ -5,6 +5,7 @@ wrangler.jsonc
 wrangler.toml
 worker.js
 schema.sql
+migrations/
 .dev.vars
 .dev.vars.*
 .env
