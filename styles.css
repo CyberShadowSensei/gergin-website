@@ -10227,11 +10227,23 @@ body.mobile-menu-open .brand-wordmark {
   min-width: 0;
 }
 
+.ws-hero-media picture {
+  display: block;
+  width: 100%;
+}
+
 .ws-hero-media img {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
+  object-position: center;
   display: block;
+}
+
+@media (max-width: 640px) {
+  .ws-hero-media img {
+    aspect-ratio: 100 / 112;
+  }
 }
 
 .ws-hero-caption {
